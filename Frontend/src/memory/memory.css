@@ -1,0 +1,42 @@
+.mem-form { display: flex; gap: 8px; margin-bottom: 20px; }
+.mem-form input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid #e7e7ec;
+  border-radius: 999px;
+  font: inherit;
+  outline: none;
+}
+.mem-form input:focus { border-color: #1a73e8; box-shadow: 0 0 0 4px rgba(26, 115, 232, 0.12); }
+.mem-mic {
+  width: 42px;
+  border: 1px solid #e7e7ec;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+.mem-mic.on { border-color: #d93025; background: #d93025; color: #fff; animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 50% { box-shadow: 0 0 0 8px rgba(217, 48, 37, 0.15); } }
+
+.mem-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mem-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid #e7e7ec;
+  border-radius: 12px;
+  animation: mem-in 0.3s ease both;
+}
+@keyframes mem-in { from { opacity: 0; transform: translateY(6px); } }
+.mem-type { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+.t-hide_category { background: #fdecea; color: #b3261e; }
+.t-hide_sender { background: #fff4e5; color: #9a5b00; }
+.t-preference { background: #e8f0fe; color: #1a5fc8; }
+.mem-summary { margin: 6px 0 2px; font-weight: 600; }
+.mem-said { margin: 0; font-size: 13px; color: #8a8a95; }
+
+.mem-json { margin-top: 24px; }
+.mem-json summary { cursor: pointer; color: #55555f; font-size: 14px; }
+.mem-json pre { padding: 14px; border-radius: 10px; background: #f6f6f9; font-size: 12px; overflow-x: auto; }

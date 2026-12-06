@@ -1,0 +1,45 @@
+.ml-hidden { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: #f6f3ff; color: #4b3f8f; font-size: 14px; }
+.ml-hidden a { color: #1a73e8; }
+
+.ml-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.ml-chips button {
+  padding: 6px 12px;
+  border: 1px solid #e7e7ec;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.ml-chips button span { margin-left: 4px; color: #8a8a95; font-size: 12px; }
+.ml-chips button.on { border-color: #1a73e8; background: #eef3fd; color: #1a73e8; }
+.ml-chips button.on span { color: #1a73e8; }
+
+.ml-list { margin-bottom: 28px; }
+.ml-list h2 { margin: 0 0 8px; font-size: 16px; }
+
+.ml-mail {
+  display: grid;
+  grid-template-columns: 180px 1fr auto;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: #3c3c45;
+  text-decoration: none;
+  font-size: 14px;
+  transition: background 0.15s;
+}
+.ml-mail:hover { background: #f5f5f8; }
+.ml-mail.unread { color: #1a1a1f; }
+.ml-mail.unread .ml-from { font-weight: 700; }
+.ml-from, .ml-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ml-text { color: #6b6b76; }
+.ml-text b { color: #1a1a1f; font-weight: 600; }
+.ml-date { color: #8a8a95; font-size: 12px; }
+
+@media (max-width: 640px) {
+  .ml-mail { grid-template-columns: 1fr auto; }
+  .ml-text { grid-column: 1 / -1; grid-row: 2; }
+}

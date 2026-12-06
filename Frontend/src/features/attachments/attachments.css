@@ -1,0 +1,4 @@
+.att-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+.att { display: grid; gap: 4px; padding: 16px; border: 1px solid #e7e7ec; border-radius: 14px; color: #1a1a1f; text-decoration: none; transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s; min-width: 0; }
+.att:hover { border-color: #1a73e8; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(26, 115, 232, 0.12); }
+.att-icon { font-size: 30px; }

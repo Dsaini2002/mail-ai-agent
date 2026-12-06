@@ -1,0 +1,18 @@
+# dependencies and builds
+node_modules/
+dist/
+
+# secrets: never upload these
+.env
+.env.*
+!.env.example
+Backend/config.json
+
+# user data saved by the app (memories, reminders, settings, alerts)
+Backend/data/**
+!Backend/data/memory/
+!Backend/data/memory/.gitkeep
+
+# test files
+Backend/test-output.wav
+*.tmp

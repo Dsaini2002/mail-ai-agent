@@ -1,0 +1,105 @@
+.inbox {
+  display: grid;
+  grid-template-columns: minmax(0, 860px);
+  justify-content: center;
+  gap: 0;
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #1a1a1f;
+}
+.inbox.has-open { grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); justify-content: stretch; }
+
+.inbox-list { padding: 24px 16px 48px; min-width: 0; }
+.inbox.has-open .inbox-list {
+  position: sticky;
+  top: 57px;
+  height: calc(100vh - 57px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  border-right: 1px solid #efeff3;
+}
+
+.inbox-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 0 4px 14px; }
+.inbox-head h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+.inbox-count { color: #8a8a95; font-size: 13px; }
+
+.inbox-search { position: relative; margin-bottom: 12px; }
+.inbox-search input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 40px 11px 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #f1f3f8;
+  font: inherit;
+  outline: none;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.inbox-search input:focus { background: #fff; border-color: #1a73e8; box-shadow: 0 0 0 4px rgba(26, 115, 232, 0.12); }
+.inbox-search button {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  border: 0; background: none; color: #8a8a95; cursor: pointer; font-size: 14px;
+}
+
+.inbox-hidden { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: #f6f3ff; color: #4b3f8f; font-size: 13px; }
+.inbox-hidden a { color: #1a73e8; }
+
+.inbox-rows { list-style: none; margin: 0; padding: 0; }
+.inbox-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  color: #55555f;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.inbox-row:hover { background: #f5f5f8; }
+.inbox-row.open { background: #e8f0fe; }
+.inbox-row.unread { color: #1a1a1f; }
+.inbox-row.unread .r-from, .inbox-row.unread .r-subject { font-weight: 700; }
+.r-from, .r-subject, .r-snippet { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.r-from { color: #1a1a1f; }
+.r-star { color: #f4b400; margin-right: 4px; }
+.r-date { font-size: 12px; color: #8a8a95; }
+.inbox-row.unread .r-date { color: #1a73e8; font-weight: 600; }
+.r-subject { grid-column: 1 / -1; color: #1a1a1f; }
+.r-snippet { grid-column: 1 / -1; color: #8a8a95; font-size: 13px; }
+
+/* wide screens without an open email: one-line rows like Gmail */
+@media (min-width: 900px) {
+  .inbox:not(.has-open) .inbox-row { grid-template-columns: 200px minmax(0, 1fr) auto; align-items: center; }
+  .inbox:not(.has-open) .r-from { grid-column: 1; grid-row: 1; }
+  .inbox:not(.has-open) .r-subject { grid-column: 2; grid-row: 1; max-width: 100%; }
+  .inbox:not(.has-open) .r-snippet { display: none; }
+  .inbox:not(.has-open) .r-date { grid-column: 3; grid-row: 1; }
+}
+
+.inbox-empty, .inbox-end { text-align: center; font-size: 13px; padding: 20px 0; }
+
+.email-view { padding: 20px 28px 48px; min-width: 0; animation: ev-in 0.25s ease both; }
+@keyframes ev-in { from { opacity: 0; transform: translateX(8px); } }
+.ev-bar { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.ev-actions { display: flex; gap: 8px; }
+.ev-actions a.btn { color: inherit; text-decoration: none; }
+.ev-subject { margin: 0 0 12px; font-size: 22px; letter-spacing: -0.01em; }
+.ev-meta { font-size: 14px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #efeff3; }
+.ev-to, .ev-date { color: #8a8a95; font-size: 13px; }
+.ev-files { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.ev-files span { padding: 4px 10px; border: 1px solid #e7e7ec; border-radius: 8px; font-size: 13px; }
+.ev-body { width: 100%; border: 0; display: block; }
+
+/* small screens: email opens full width */
+@media (max-width: 800px) {
+  .inbox.has-open { grid-template-columns: 1fr; }
+  .inbox.has-open .inbox-list { display: none; }
+  .email-view { padding: 16px; }
+}
+.ev-notice { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #fff4e5; color: #7a4500; font-size: 14px; }
+.ev-actions { flex-wrap: wrap; }

@@ -1,0 +1,145 @@
+import { Router } from "express";
+import { requireAuth } from "../../middleware/requireAuth.js";
+import { gmailForSession } from "../../services/google.js";
+import { understandCommand } from "./intent.js";
+import { searchEmails } from "./search.js";
+import { buildBriefing } from "../briefing/service.js";
+import { summarizeEmail, summarizeThread } from "../summaries/service.js";
+import { draftReply, sendDraft } from "../reply/service.js";
+import { parseReminder } from "../calendar/parse.js";
+import { addReminder, listReminders } from "../calendar/store.js";
+import { draftNew } from "../reply/service.js";
+import { findAttachments } from "../attachments/service.js";
+import { findCandidates } from "../unsubscribe/service.js";
+import { findFollowUps } from "../follow-ups/service.js";
+import { scanInbox } from "../safety/service.js";
+import { getSettings } from "../privacy/service.js";
+
+const router = Router();
+router.use(requireAuth);
+
+const pick = (ctx, n) => (n > 0 ? ctx.lastEmails?.[n - 1] : ctx.openEmail || ctx.lastEmails?.[0]);
+
+// POST /api/features/voice-assistant/command
+// { text, context: { history, lastEmails, openEmail, lastSearch, draft, timeZone, hour } }
+router.post("/command", async (req, res, next) => {
+  try {
+    const text = String(req.body?.text || "").trim().slice(0, 500);
+    if (!text) return res.status(400).json({ error: "'text' is required" });
+    const ctx = req.body?.context || {};
+    const gmail = gmailForSession(req);
+    const user = req.session.user;
+
+    const plan = await understandCommand(text, { ...ctx, hasDraft: Boolean(ctx.draft) });
+    const lang = plan.lang || "en";
+    const out = { heard: text, action: plan.action, lang };
+
+    switch (plan.action) {
+      case "search_emails": {
+        const search = { gmailQuery: plan.gmailQuery, category: plan.category, max: plan.max };
+        const emails = await searchEmails(gmail, user.email, search);
+        Object.assign(out, {
+          emails,
+          lastSearch: search,
+          reply: emails.length ? (plan.replyFound || "I found {count} emails.").replace("{count}", emails.length) : plan.replyNone || "I couldn't find any matching emails.",
+        });
+        break;
+      }
+      case "open_email": {
+        const e = pick(ctx, plan.emailNumber);
+        Object.assign(out, e ? { openEmailId: e.id, reply: plan.say || "Here it is." } : { reply: plan.say || "Which email should I open? Search for some emails first." });
+        break;
+      }
+      case "summarize": {
+        const e = pick(ctx, plan.emailNumber);
+        if (!e) { out.reply = "Which email should I summarize? Open or search for one first."; break; }
+        const s = plan.wholeThread ? await summarizeThread(gmail, e.threadId, lang) : await summarizeEmail(gmail, e.id, lang);
+        const privacy = getSettings(user.email).privacyMode && s.sensitive;
+        Object.assign(out, {
+          summary: s,
+          reply: privacy ? "This looks like a sensitive email, so I'll show the summary on screen instead of reading it aloud." : `${s.summary}${s.actionNeeded ? " " + s.actionNeeded : ""}`,
+          speak: !privacy,
+        });
+        break;
+      }
+      case "reply":
+      case "edit_draft": {
+        const e = plan.action === "edit_draft" && ctx.draft ? { id: ctx.draft.replyingTo?.id } : pick(ctx, plan.emailNumber);
+        if (!e?.id) { out.reply = "Which email should I reply to? Open one first."; break; }
+        const instruction = plan.action === "edit_draft" && ctx.draft
+          ? `Rewrite this draft: """${ctx.draft.body}""". Change: ${plan.instruction}`
+          : plan.instruction || text;
+        const draft = await draftReply(gmail, { messageId: e.id, instruction, userName: user.name || "" });
+        Object.assign(out, { draft, reply: `Here's your reply to ${draft.to.replace(/<[^>]+>/, "").trim()}: ${draft.body} ... Should I send it?` });
+        break;
+      }
+      case "send_draft": {
+        if (!ctx.draft) { out.reply = "There's no reply waiting to be sent."; break; }
+        const sent = await sendDraft(gmail, ctx.draft);
+        Object.assign(out, { sent, clearDraft: true, reply: plan.say || "Done, your email has been sent." });
+        break;
+      }
+      case "cancel_draft":
+        Object.assign(out, { clearDraft: true, reply: plan.say || "Okay, I won't send it." });
+        break;
+      case "briefing": {
+        const b = await buildBriefing(gmail, user.email, { hour: Number(ctx.hour ?? 9), lang });
+        Object.assign(out, { briefing: b, emails: b.important, reply: b.speech });
+        break;
+      }
+      case "add_reminder": {
+        const r = await parseReminder(plan.instruction || text, ctx.timeZone || "UTC");
+        const email = r.hasEmail && r.emailInstruction ? await draftNew({ to: r.emailTo, instruction: r.emailInstruction, userName: user.name || "" }) : null;
+        const reminder = addReminder(user.email, { title: r.title, dueAt: r.dueAt, allDay: r.allDay, note: r.note, email, source: text });
+        Object.assign(out, { reminder, reply: r.confirmation });
+        break;
+      }
+      case "list_reminders": {
+        const upcoming = listReminders(user.email).filter((r) => !r.done && new Date(r.dueAt) > Date.now()).slice(0, 5);
+        const fmt = (d) => new Date(d).toLocaleString(lang, { timeZone: ctx.timeZone || "UTC", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+        Object.assign(out, {
+          reminders: upcoming,
+          reply: upcoming.length ? `You have ${upcoming.length} upcoming reminders. ${upcoming.map((r) => `${r.title}, ${fmt(r.dueAt)}`).join(". ")}.` : "You have no upcoming reminders.",
+          navigate: "/features/calendar",
+        });
+        break;
+      }
+      case "find_attachments": {
+        const { files } = await findAttachments(gmail, plan.instruction || text);
+        Object.assign(out, { files, reply: files.length ? `I found ${files.length} file${files.length > 1 ? "s" : ""}. The latest is ${files[0].filename}.` : "I couldn't find that file." });
+        break;
+      }
+      case "clean_inbox": {
+        const senders = await findCandidates(gmail);
+        Object.assign(out, { reply: senders.length ? `I found ${senders.length} newsletters and mailing lists you rarely open. Let's review them.` : "Your inbox looks clean already!", navigate: senders.length ? "/features/clean-inbox" : undefined });
+        break;
+      }
+      case "follow_ups": {
+        const f = await findFollowUps(gmail, user.email);
+        Object.assign(out, {
+          followUps: f,
+          emails: f.map((x) => ({ id: x.messageId, threadId: x.threadId, from: `To: ${x.to}`, subject: x.subject, snippet: `Sent ${x.daysAgo} days ago, no reply yet`, date: x.date })),
+          reply: f.length ? `${f.length} of your emails haven't been answered. The oldest is "${f[0].subject}", sent ${f[0].daysAgo} days ago. Want me to draft a follow-up?` : "Everyone has replied to you. Nice!",
+        });
+        break;
+      }
+      case "safety_scan": {
+        const flagged = await scanInbox(gmail);
+        Object.assign(out, {
+          emails: flagged,
+          reply: flagged.length ? `Careful: ${flagged.length} email${flagged.length > 1 ? "s look" : " looks"} suspicious. ${flagged[0].verdict.reason}` : "I checked your recent emails. Nothing suspicious found.",
+        });
+        break;
+      }
+      default:
+        out.reply = plan.say || "I can find emails, summarize them, write replies, brief you on your inbox, set reminders, find attachments and check for scams.";
+    }
+
+    if (out.speak === undefined) out.speak = true;
+    res.json(out);
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;

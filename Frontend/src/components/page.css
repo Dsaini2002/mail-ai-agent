@@ -1,0 +1,38 @@
+/* Shared layout for feature pages */
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #1a1a1f;
+}
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.page-head h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+.page-head p { margin: 4px 0 0; color: #6b6b76; }
+.btn {
+  padding: 8px 16px;
+  border: 1px solid #e7e7ec;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover { background: #f5f5f8; }
+.btn:disabled { opacity: 0.6; cursor: wait; }
+.btn.primary { border-color: #1a73e8; background: #1a73e8; color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.page-error { padding: 10px 14px; border-radius: 8px; background: #fce8e6; color: #c5221f; }
+.page-muted { color: #8a8a95; }
+.signin-prompt { padding: 48px 20px; text-align: center; color: #55555f; font: 15px system-ui, sans-serif; }
+.signin-prompt button { padding: 10px 20px; border: 0; border-radius: 999px; background: #1a73e8; color: #fff; font: inherit; cursor: pointer; }
+.skeleton {
+  height: 64px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #f3f3f6 25%, #fafafc 50%, #f3f3f6 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
