@@ -1,103 +1,115 @@
 import { forwardRef } from "react";
 import "./robot.css";
 
-// "Pip": the AI Mail Agent's original robot mascot.
+// "Pip" v2: the AI Mail Agent's original robot mascot (black glass + orange light).
 // The page sets --level (0–1) and --b0..--b4 (mouth bars) on the root, and data-state:
-// off | idle | voice.
+// off | idle | voice | thinking.
 const Robot = forwardRef(function Robot({ state = "off" }, ref) {
   return (
     <div ref={ref} className="pip" data-state={state} aria-hidden="true">
       <svg viewBox="0 0 240 300" className="pip-svg">
         <defs>
-          <linearGradient id="pip-shell" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#4b4fa0" />
-            <stop offset="1" stopColor="#1c1e47" />
+          <linearGradient id="pip2-shell" x1="0" y1="0" x2="0.3" y2="1">
+            <stop offset="0" stopColor="#3a3a40" />
+            <stop offset="0.45" stopColor="#18181b" />
+            <stop offset="1" stopColor="#0a0a0b" />
           </linearGradient>
-          <linearGradient id="pip-rim" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#7dd3fc" />
-            <stop offset="0.5" stopColor="#a78bfa" />
-            <stop offset="1" stopColor="#f0abfc" />
+          <linearGradient id="pip2-edge" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="rgba(255,255,255,0.35)" />
+            <stop offset="0.5" stopColor="rgba(255,255,255,0.06)" />
+            <stop offset="1" stopColor="rgba(255,138,61,0.55)" />
           </linearGradient>
-          <linearGradient id="pip-eye" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#f5d0fe" />
-            <stop offset="1" stopColor="#c084fc" />
+          <linearGradient id="pip2-ring" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="rgba(255,138,61,0)" />
+            <stop offset="0.5" stopColor="#ff8a3d" />
+            <stop offset="1" stopColor="rgba(255,196,107,0.2)" />
           </linearGradient>
-          <radialGradient id="pip-orb">
-            <stop offset="0" stopColor="#ffffff" />
-            <stop offset="0.45" stopColor="#67e8f9" />
-            <stop offset="1" stopColor="#6366f1" />
+          <radialGradient id="pip2-core">
+            <stop offset="0" stopColor="#fff3e6" />
+            <stop offset="0.35" stopColor="#ffb27a" />
+            <stop offset="1" stopColor="#ff6a1a" />
           </radialGradient>
-          <filter id="pip-glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="4" result="b" />
+          <radialGradient id="pip2-disc">
+            <stop offset="0" stopColor="rgba(255,138,61,0.55)" />
+            <stop offset="1" stopColor="rgba(255,138,61,0)" />
+          </radialGradient>
+          <filter id="pip2-glow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.5" result="b" />
             <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
+          <path id="pip2-orbit" d="M 30 132 a 90 26 0 1 0 180 0 a 90 26 0 1 0 -180 0" />
         </defs>
 
-        {/* hover shadow + thruster ring */}
-        <ellipse className="pip-shadow" cx="120" cy="288" rx="46" ry="7" />
-        <g className="pip-thrust">
-          <ellipse cx="120" cy="262" rx="34" ry="8" fill="none" stroke="url(#pip-rim)" strokeWidth="3" />
-          <ellipse className="pip-pulse" cx="120" cy="262" rx="34" ry="8" fill="none" stroke="url(#pip-rim)" strokeWidth="2" />
-        </g>
+        {/* light disc under the robot */}
+        <ellipse className="pip-disc" cx="120" cy="276" rx="70" ry="14" fill="url(#pip2-disc)" />
+        <ellipse className="pip-disc-ring" cx="120" cy="276" rx="44" ry="8" fill="none" stroke="#ff8a3d" strokeWidth="1.5" />
 
         <g className="pip-float">
-          {/* arms */}
-          <g className="pip-arm pip-arm-l">
-            <rect x="58" y="188" width="20" height="44" rx="10" fill="url(#pip-shell)" stroke="url(#pip-rim)" strokeWidth="1.5" />
-          </g>
-          <g className="pip-arm pip-arm-r">
-            <rect x="162" y="188" width="20" height="44" rx="10" fill="url(#pip-shell)" stroke="url(#pip-rim)" strokeWidth="1.5" />
+          {/* orbit ring, back half */}
+          <g className="pip-orbit" transform="rotate(-10 120 132)">
+            <path d="M 30 132 a 90 26 0 0 1 180 0" fill="none" stroke="url(#pip2-ring)" strokeWidth="1.6" opacity="0.5" />
           </g>
 
-          {/* body */}
-          <rect x="80" y="172" width="80" height="78" rx="26" fill="url(#pip-shell)" stroke="url(#pip-rim)" strokeWidth="2" />
-          <path d="M92 186 q28 -10 56 0" stroke="rgba(255,255,255,0.25)" strokeWidth="3" fill="none" strokeLinecap="round" />
-          {/* chest light: envelope icon */}
-          <g className="pip-chest" filter="url(#pip-glow)">
-            <rect x="104" y="204" width="32" height="22" rx="5" fill="none" stroke="url(#pip-rim)" strokeWidth="2.5" />
-            <path d="M106 207 l14 10 l14 -10" fill="none" stroke="url(#pip-rim)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          {/* core body */}
+          <g className="pip-body">
+            <rect x="92" y="196" width="56" height="44" rx="22" fill="url(#pip2-shell)" stroke="url(#pip2-edge)" strokeWidth="1.5" />
+            <circle className="pip-core" cx="120" cy="218" r="8" fill="url(#pip2-core)" filter="url(#pip2-glow)" />
+            <circle className="pip-core-ring" cx="120" cy="218" r="13" fill="none" stroke="#ff8a3d" strokeWidth="1" />
           </g>
 
-          {/* neck */}
-          <rect x="108" y="160" width="24" height="16" rx="6" fill="#151736" />
+          {/* side pods */}
+          <g className="pip-pod pip-pod-l">
+            <rect x="36" y="112" width="18" height="44" rx="9" fill="url(#pip2-shell)" stroke="url(#pip2-edge)" strokeWidth="1.2" />
+            <rect className="pip-pod-led" x="42" y="124" width="6" height="20" rx="3" />
+          </g>
+          <g className="pip-pod pip-pod-r">
+            <rect x="186" y="112" width="18" height="44" rx="9" fill="url(#pip2-shell)" stroke="url(#pip2-edge)" strokeWidth="1.2" />
+            <rect className="pip-pod-led" x="192" y="124" width="6" height="20" rx="3" />
+          </g>
 
+          {/* head */}
           <g className="pip-head">
-            {/* antenna */}
-            <line x1="120" y1="58" x2="120" y2="30" stroke="url(#pip-rim)" strokeWidth="3" strokeLinecap="round" />
-            <circle className="pip-orb" cx="120" cy="24" r="9" fill="url(#pip-orb)" filter="url(#pip-glow)" />
-
-            {/* ears */}
-            <rect x="34" y="92" width="18" height="40" rx="9" fill="url(#pip-shell)" stroke="url(#pip-rim)" strokeWidth="1.5" />
-            <rect x="188" y="92" width="18" height="40" rx="9" fill="url(#pip-shell)" stroke="url(#pip-rim)" strokeWidth="1.5" />
-            <circle className="pip-ear-led" cx="43" cy="112" r="3" />
-            <circle className="pip-ear-led" cx="197" cy="112" r="3" />
-
-            {/* head shell */}
-            <rect x="48" y="56" width="144" height="108" rx="36" fill="url(#pip-shell)" stroke="url(#pip-rim)" strokeWidth="2.5" />
-            <path d="M70 70 q50 -14 100 0" stroke="rgba(255,255,255,0.3)" strokeWidth="4" fill="none" strokeLinecap="round" />
-
+            <rect x="52" y="72" width="136" height="120" rx="44" fill="url(#pip2-shell)" stroke="url(#pip2-edge)" strokeWidth="1.8" />
+            <path d="M 78 86 Q 120 74 162 86" stroke="rgba(255,255,255,0.28)" strokeWidth="3" fill="none" strokeLinecap="round" />
             {/* face screen */}
-            <rect x="64" y="78" width="112" height="72" rx="24" fill="#0a0b1e" />
-            <rect x="64" y="78" width="112" height="72" rx="24" fill="none" stroke="rgba(167,139,250,0.35)" strokeWidth="1.5" />
+            <rect x="68" y="96" width="104" height="76" rx="30" fill="#050506" />
+            <rect className="pip-screen-glow" x="68" y="96" width="104" height="76" rx="30" fill="none" stroke="#ff8a3d" strokeWidth="1" />
 
             {/* eyes */}
-            <g className="pip-eyes" filter="url(#pip-glow)">
+            <g className="pip-eyes" filter="url(#pip2-glow)">
               <g className="pip-eye">
-                <rect className="pip-eye-open" x="86" y="96" width="20" height="22" rx="8" fill="url(#pip-eye)" />
-                <path className="pip-eye-happy" d="M86 110 q10 -12 20 0" stroke="url(#pip-eye)" strokeWidth="5" fill="none" strokeLinecap="round" />
+                <rect className="pip-eye-open" x="92" y="114" width="14" height="20" rx="7" fill="#ff8a3d" />
+                <path className="pip-eye-happy" d="M 90 128 Q 99 116 108 128" stroke="#ff8a3d" strokeWidth="4.5" fill="none" strokeLinecap="round" />
               </g>
               <g className="pip-eye">
-                <rect className="pip-eye-open" x="134" y="96" width="20" height="22" rx="8" fill="url(#pip-eye)" />
-                <path className="pip-eye-happy" d="M134 110 q10 -12 20 0" stroke="url(#pip-eye)" strokeWidth="5" fill="none" strokeLinecap="round" />
+                <rect className="pip-eye-open" x="134" y="114" width="14" height="20" rx="7" fill="#ff8a3d" />
+                <path className="pip-eye-happy" d="M 132 128 Q 141 116 150 128" stroke="#ff8a3d" strokeWidth="4.5" fill="none" strokeLinecap="round" />
               </g>
             </g>
 
-            {/* mouth: equalizer bars that move with your voice */}
-            <g className="pip-mouth" filter="url(#pip-glow)">
+            {/* mouth: light bars that move with the voice */}
+            <g className="pip-mouth" filter="url(#pip2-glow)">
               {[0, 1, 2, 3, 4].map((i) => (
-                <rect key={i} className={`pip-bar pip-b${i}`} x={105 + i * 6.5} y="128" width="4" height="10" rx="2" fill="#67e8f9" />
+                <rect key={i} className={`pip-bar pip-b${i}`} x={106 + i * 6} y="148" width="3.6" height="10" rx="1.8" fill="#ffb27a" />
               ))}
             </g>
+
+            {/* thinking dots */}
+            <g className="pip-dots" fill="#ffb27a">
+              <circle cx="110" cy="153" r="2.4" />
+              <circle cx="120" cy="153" r="2.4" />
+              <circle cx="130" cy="153" r="2.4" />
+            </g>
+          </g>
+
+          {/* orbit ring, front half + orbiting light */}
+          <g className="pip-orbit" transform="rotate(-10 120 132)">
+            <path d="M 210 132 a 90 26 0 0 1 -180 0" fill="none" stroke="url(#pip2-ring)" strokeWidth="2" />
+            <circle className="pip-satellite" r="3.5" fill="#ffd8b5" filter="url(#pip2-glow)">
+              <animateMotion dur="6s" repeatCount="indefinite" rotate="auto">
+                <mpath href="#pip2-orbit" />
+              </animateMotion>
+            </circle>
           </g>
         </g>
       </svg>

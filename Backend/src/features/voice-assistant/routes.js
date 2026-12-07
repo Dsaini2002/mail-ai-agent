@@ -70,7 +70,8 @@ router.post("/command", async (req, res, next) => {
           ? `Rewrite this draft: """${ctx.draft.body}""". Change: ${plan.instruction}`
           : plan.instruction || text;
         const draft = await draftReply(gmail, { messageId: e.id, instruction, userName: user.name || "" });
-        Object.assign(out, { draft, reply: `Here's your reply to ${draft.to.replace(/<[^>]+>/, "").trim()}: ${draft.body} ... Should I send it?` });
+        // the full draft is shown on screen; Pip only says a short line (long speech = long wait)
+        Object.assign(out, { draft, reply: `I've written your reply to ${draft.to.replace(/<[^>]+>/, "").replace(/"/g, "").trim()}. It's on the screen. Should I send it?` });
         break;
       }
       case "send_draft": {

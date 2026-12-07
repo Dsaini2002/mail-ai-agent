@@ -1,0 +1,81 @@
+/* Email results as black cards linked by glowing orange lines (zigzag) */
+.va-list-title { display: flex; align-items: baseline; gap: 12px; margin: 8px 0 18px; font-size: 22px; font-weight: 400; color: #f2f2f3; letter-spacing: -0.01em; }
+.va-list-title span { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #ff8a3d; }
+
+.mail-flow { --gap: 34px; --w: 74%; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap); }
+.mail-flow-item { position: relative; width: var(--w); animation: mf-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.mail-flow-item.right { margin-left: auto; }
+@keyframes mf-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* the card */
+.mail-card {
+  position: relative; display: grid; gap: 10px; width: 100%; padding: 24px 26px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 22px;
+  background: linear-gradient(180deg, #1a1a1c 0%, #121214 100%);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color: #f2f2f3; font: inherit; text-align: left; cursor: pointer; overflow: hidden;
+  transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+}
+.mail-card::before { /* soft sheen in the corner, like the reference */
+  content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.05), transparent 65%); pointer-events: none;
+}
+.mail-card:hover, .mail-card:focus-visible {
+  border-color: rgba(255, 138, 61, 0.65); transform: translateY(-2px); outline: none;
+  box-shadow: 0 0 0 1px rgba(255, 138, 61, 0.25), 0 0 34px rgba(255, 138, 61, 0.18), 0 24px 50px rgba(0, 0, 0, 0.5);
+}
+.mail-card.unread { border-color: rgba(255, 138, 61, 0.35); }
+.mail-card.risk { border-color: rgba(248, 113, 113, 0.5); }
+
+.mc-label { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #ff8a3d; }
+.mail-card.risk .mc-label { color: #f87171; }
+.mc-dot { width: 7px; height: 7px; border-radius: 50%; background: #ff8a3d; box-shadow: 0 0 10px #ff8a3d; }
+.mc-title {
+  font-size: 24px; line-height: 1.25; font-weight: 400; letter-spacing: -0.015em; color: #f5f5f6;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mail-card.unread .mc-title { font-weight: 500; }
+.mc-rule { display: block; width: 46%; height: 1px; margin: 4px 0; background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0)); }
+.mc-from { font-size: 15px; color: #d6d6da; }
+.mc-from em { margin-left: 8px; font-style: normal; font-size: 13px; color: #85858e; }
+.mc-snippet { padding-right: 96px; font-size: 14px; line-height: 1.55; color: #8f8f98; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mc-open {
+  position: absolute; right: 22px; bottom: 20px; display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px; border-radius: 10px; background: #ffb27a; color: #1a1006; font-size: 14px; font-weight: 600;
+  opacity: 0; transform: translateY(4px); transition: opacity 0.2s, transform 0.2s;
+}
+.mail-card:hover .mc-open, .mail-card:focus-visible .mc-open { opacity: 1; transform: none; }
+
+/* glowing elbow line from the previous card into this one */
+.mail-link {
+  position: absolute; top: calc(var(--gap) * -1); height: calc(var(--gap) + 50%);
+  width: 17.6%; pointer-events: none; /* 13% of the list: from inside the previous card to this card's edge */
+  border: 2px solid #ff8a3d; border-top: 0; filter: drop-shadow(0 0 6px rgba(255, 138, 61, 0.85));
+}
+.mail-flow-item.right .mail-link { right: 100%; border-right: 0; border-bottom-left-radius: 22px; }
+.mail-flow-item.left .mail-link { left: 100%; border-left: 0; border-bottom-right-radius: 22px; }
+/* dots at both ends */
+.mail-link::after, .mail-link b {
+  content: ""; position: absolute; width: 12px; height: 12px; border-radius: 50%;
+  background: #ff8a3d; box-shadow: 0 0 12px 2px rgba(255, 138, 61, 0.8);
+}
+.mail-link b { top: -6px; }
+.mail-flow-item.right .mail-link b { left: -7px; }
+.mail-flow-item.left .mail-link b { right: -7px; }
+.mail-link::after { bottom: -7px; }
+.mail-flow-item.right .mail-link::after { right: -6px; }
+.mail-flow-item.left .mail-link::after { left: -6px; }
+
+/* phones: one column with a simple glowing line on the left */
+@media (max-width: 720px) {
+  .mail-flow { --gap: 22px; padding-left: 22px; }
+  .mail-flow-item, .mail-flow-item.right { width: 100%; margin-left: 0; }
+  .mail-link, .mail-flow-item.right .mail-link, .mail-flow-item.left .mail-link {
+    left: -16px; right: auto; width: 0; height: calc(var(--gap) + 50%); border: 0; border-left: 2px solid #ff8a3d; border-radius: 0;
+  }
+  .mail-link b, .mail-flow-item.right .mail-link b, .mail-flow-item.left .mail-link b { left: -7px; right: auto; }
+  .mail-link::after, .mail-flow-item.right .mail-link::after, .mail-flow-item.left .mail-link::after { left: -7px; right: auto; }
+  .mc-title { font-size: 20px; }
+  .mc-snippet { padding-right: 0; }
+  .mc-open { position: static; justify-self: start; margin-top: 6px; opacity: 1; transform: none; }
+}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import SignInPrompt from "../../components/SignInPrompt.jsx";
 import Robot from "../sound-analyzer/Robot.jsx";
-import EmailView from "../inbox/EmailView.jsx";
+import EmailReader from "../email-reader/EmailReader.jsx";
 import { senderName, shortDate } from "../../components/useRecentEmails.js";
 import { playWithMouth } from "../voice-assistant/pipVoice.js";
 import { getBriefing } from "./api.js";
@@ -73,9 +73,8 @@ export default function BriefingPage({ user }) {
               <span className="badge">{data.unread} unread</span>
               {Object.entries(data.counts).map(([c, n]) => <span key={c} className="badge">{c}: {n}</span>)}
             </div>
-            {openId ? (
-              <div className="card" style={{ padding: 0 }}><EmailView id={openId} onClose={() => setOpenId(null)} /></div>
-            ) : (
+            {openId && <EmailReader id={openId} onClose={() => setOpenId(null)} />}
+            {(
               <>
                 {data.important.length > 0 && <h2 className="brief-h2">⭐ Important</h2>}
                 {data.important.map((m) => (

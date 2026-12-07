@@ -74,6 +74,7 @@ Actions:
 - follow_ups: emails nobody replied to.
 - safety_scan: scam / phishing / suspicious emails.
 - other: anything else; put a short friendly answer in "say" and mention what you can do.
+Keep every spoken reply (replyFound, replyNone, say) short: one sentence, under 20 words.
 Fill unused fields with "" / 0 / false / 20.
 
 User: """${text}"""`,

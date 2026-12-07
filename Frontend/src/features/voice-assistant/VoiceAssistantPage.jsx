@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { startLiveTranscription } from "../../liveTranscribe.js";
 import Robot from "../sound-analyzer/Robot.jsx";
-import EmailView from "../inbox/EmailView.jsx";
+import EmailReader from "../email-reader/EmailReader.jsx";
 import SummaryCard from "../summaries/SummaryCard.jsx";
 import SignInPrompt from "../../components/SignInPrompt.jsx";
 import { senderName, shortDate } from "../../components/useRecentEmails.js";
@@ -12,27 +12,26 @@ import { playWithMouth } from "./pipVoice.js";
 import { sendCommand } from "./api.js";
 import { startHandsFree } from "./handsFree.js";
 import "./voiceAssistant.css";
+import "./mailCards.css";
 
-const EXAMPLES = [
-  "What's new in my inbox?",
-  "Show me my interview emails",
-  "Remind me to pay rent on the 10th",
-  "Find the PDF my landlord sent",
-  "Who hasn't replied to me?",
-  "Any scam emails?",
-];
 const SILENCE_MS = 1300;
-const HF_KEY = "pip-handsfree";
-const WAKE_KEY = "pip-wakeword";
+
+// Speak at most ~2 sentences (Gemini makes the whole audio before playing, so long text = long wait).
+// The full reply is always shown on screen.
+function forSpeech(text, max = 240) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "), cut.lastIndexOf("। "));
+  return end > 60 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(" ")) + "…";
+}
 const WAKE_RE = /(^|[\s,.!?])(hey |hi |ok |okay )?(pip|pipp|peep|पिप)(?=$|[\s,.!?:])[\s,.!?:]*/i;
-const readPref = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v === "on"; } catch { return d; } };
-const savePref = (k, v) => { try { localStorage.setItem(k, v ? "on" : "off"); } catch {} };
 
 export default function VoiceAssistantPage({ user }) {
   const [phase, setPhase] = useState("ready"); // ready | listening | thinking | speaking
   const [heard, setHeard] = useState("");
   const [interim, setInterim] = useState("");
-  const [reply, setReply] = useState("");
+  const [reply, setReply] = useState("Hello! How are you doing? I'm Pip, your AI mail agent. Just talk to me.");
   const [error, setError] = useState("");
   const [typed, setTyped] = useState("");
   const [voiceOn, setVoiceOn] = useState(false);
@@ -45,6 +44,7 @@ export default function VoiceAssistantPage({ user }) {
   const [files, setFiles] = useState(null);
   const [reminder, setReminder] = useState(null);
   const [sendState, setSendState] = useState("");
+  const [voiceError, setVoiceError] = useState("");
   const ctxRef = useRef({ history: [], lastEmails: [], openEmail: null, lastSearch: null });
 
   const robotRef = useRef(null);
@@ -58,9 +58,29 @@ export default function VoiceAssistantPage({ user }) {
   useEffect(() => () => { stopRef.current?.(); speechRef.current?.stop(); clearTimeout(silenceRef.current); }, []);
   useEffect(() => { const id = params.get("open"); if (id) setOpenId(id); }, [params]);
 
+  // Opening an email starts a fresh chat about that email (the email list is still remembered)
+  useEffect(() => {
+    if (!openId) return;
+    const e = ctxRef.current.lastEmails.find((x) => x.id === openId);
+    setHeard("");
+    setInterim("");
+    setError("");
+    setVoiceError("");
+    setSummary(null);
+    setDraft(null);
+    setSendState("");
+    setFiles(null);
+    setReminder(null);
+    setReply(e?.subject
+      ? `Let's talk about “${e.subject}”. I can summarize it, write a reply, or read it to you.`
+      : "Ask me anything about this email. I can summarize it, write a reply, or read it to you.");
+    ctxRef.current.history = [];
+    ctxRef.current.openEmail = e || { id: openId };
+  }, [openId]);
+
   // ---- hands-free: Pip listens automatically, no buttons ----
-  const [handsFree, setHandsFree] = useState(() => readPref(HF_KEY, true));
-  const [wakeWord, setWakeWord] = useState(() => readPref(WAKE_KEY, false));
+  const handsFree = true; // Pip always listens hands-free
+  const wakeWord = false;
   const [hfState, setHfState] = useState("off"); // off | starting | waiting | hearing | paused | muted
   const [needsTap, setNeedsTap] = useState(false);
   const hfRef = useRef(null);
@@ -221,11 +241,25 @@ export default function VoiceAssistantPage({ user }) {
 
   // ---- 3. Pip answers out loud ----
   async function say(text) {
+    text = forSpeech(text);
     setPhase("speaking");
+    setVoiceError("");
     try {
       speechRef.current = await playWithMouth(text, robotRef.current);
       await speechRef.current.done;
-    } catch {}
+    } catch (err) {
+      setVoiceError(err.message); // show why Pip couldn't speak instead of staying silent
+    }
+  }
+
+  async function hearAgain() {
+    if (!reply || phase === "speaking" || phase === "thinking") return;
+    busyRef.current = true;
+    hfRef.current?.pause();
+    await say(reply);
+    setPhase("ready");
+    busyRef.current = false;
+    if (!mutedRef.current && !document.hidden) setTimeout(() => !busyRef.current && hfRef.current?.resume(), 300);
   }
 
   async function sendNow() {
@@ -276,7 +310,7 @@ export default function VoiceAssistantPage({ user }) {
     : { ready: "Tap Pip and talk. Pip remembers the conversation.", listening: "Listening… I'll answer when you stop talking", thinking: "Thinking…", speaking: "Tap Pip to stop talking" }[phase];
 
   return (
-    <main className="va">
+    <main className={`va ${openId ? "reading" : ""}`}>
       <section className="va-stage">
         <button className={`va-pip ${phase}`} onClick={onRobotClick} aria-label={phase === "listening" ? "Stop and send" : "Talk to Pip"}>
           <span className="va-halo" />
@@ -285,37 +319,23 @@ export default function VoiceAssistantPage({ user }) {
 
         <div className="va-talk">
           {(heard || interim) && <p className="va-bubble from-you"><span>{heard}</span>{interim && <span className="interim"> {interim}</span>}</p>}
-          {reply && <p className="va-bubble from-pip">{reply}</p>}
+          {reply && (
+            <div className="va-bubble from-pip">
+              <span>{reply}</span>
+              <button className="va-replay" onClick={hearAgain} disabled={phase === "speaking" || phase === "thinking"} aria-label="Hear again">🔊 Hear again</button>
+            </div>
+          )}
+          {voiceError && <p className="va-error">🔇 {voiceError}</p>}
           {label && <p className="va-label">{label}</p>}
           {error && <p className="va-error">{error}</p>}
         </div>
-
-        {phase === "ready" && !heard && (
-          <div className="va-examples">{EXAMPLES.map((e) => <button key={e} onClick={() => runCommand(e)}>"{e}"</button>)}</div>
-        )}
 
         <form className="va-type" onSubmit={(e) => { e.preventDefault(); if (typed.trim() && phase !== "thinking") { runCommand(typed.trim()); setTyped(""); } }}>
           <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="…or type to Pip" />
           <button disabled={!typed.trim() || phase === "thinking"}>Send</button>
         </form>
 
-        <div className="va-modes">
-          <button className={handsFree ? "on" : ""} onClick={() => { const v = !handsFree; setHandsFree(v); savePref(HF_KEY, v); mutedRef.current = false; }}>
-            🎙️ Hands-free {handsFree ? "on" : "off"}
-          </button>
-          {handsFree && (
-            <button className={wakeWord ? "on" : ""} onClick={() => { const v = !wakeWord; setWakeWord(v); savePref(WAKE_KEY, v); }} title="Pip only answers when you start with “Pip”">
-              🗣️ Wake word “Pip” {wakeWord ? "on" : "off"}
-            </button>
-          )}
-          {handsFree && hfState !== "off" && hfState !== "starting" && (
-            <span className={`va-live ${hfState === "hearing" ? "hot" : ""} ${hfState === "muted" ? "muted" : ""}`}><i />{hfState === "muted" ? "Muted" : "Live"}</span>
-          )}
-        </div>
-        {needsTap && <p className="va-tap">👆 Click anywhere once so your browser lets Pip use the mic and speak</p>}
-      </section>
-
-      <section className="va-results">
+        {openId && (draft || summary || sendState === "sent") && <div className="va-side">
         {draft && (
           <div className="va-card va-draft">
             <div className="va-card-head">✉️ Reply draft <span>to {draft.to}</span></div>
@@ -331,6 +351,28 @@ export default function VoiceAssistantPage({ user }) {
         {sendState === "sent" && !draft && <div className="va-card">✅ Email sent.</div>}
 
         {summary && <div className="va-light"><SummaryCard summary={summary} /></div>}
+        </div>}
+        {needsTap && <p className="va-tap">👆 Click anywhere once so your browser lets Pip use the mic and speak</p>}
+      </section>
+
+      <section className="va-results">
+        {!openId && <>
+        {draft && (
+          <div className="va-card va-draft">
+            <div className="va-card-head">✉️ Reply draft <span>to {draft.to}</span></div>
+            <input className="va-input" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
+            <textarea className="va-input" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={7} />
+            <div className="va-actions">
+              <button className="va-primary" onClick={sendNow} disabled={sendState === "sending"}>{sendState === "sending" ? "Sending…" : "Send"}</button>
+              <button onClick={() => setDraft(null)}>Cancel</button>
+              <span className="va-hint">or say “send it” / “make it more formal”</span>
+            </div>
+          </div>
+        )}
+        {sendState === "sent" && !draft && <div className="va-card">✅ Email sent.</div>}
+
+        {summary && <div className="va-light"><SummaryCard summary={summary} /></div>}
+        </>}
 
         {reminder && (
           <div className="va-card">
@@ -350,23 +392,34 @@ export default function VoiceAssistantPage({ user }) {
           </div>
         )}
 
-        {openId ? (
-          <div className="va-reader"><EmailView id={openId} onClose={() => { setOpenId(null); ctxRef.current.openEmail = null; }} /></div>
-        ) : emails && (
+        {openId && <EmailReader id={openId} onClose={() => { setOpenId(null); ctxRef.current.openEmail = null; }} />}
+        {emails && (
           <>
-            <h2>{emails.length ? `${emails.length} email${emails.length > 1 ? "s" : ""}` : "No emails found"}</h2>
-            <ul>
+            <h2 className="va-list-title">
+              <span>{emails.length ? "Results" : "No results"}</span>
+              {emails.length ? `${emails.length} email${emails.length > 1 ? "s" : ""}` : "No emails found"}
+            </h2>
+            <ol className="mail-flow">
               {emails.map((m, i) => (
-                <li key={m.id} style={{ animationDelay: `${i * 40}ms` }}>
-                  <button className={`va-mail ${m.unread ? "unread" : ""}`} onClick={() => { setOpenId(m.id); ctxRef.current.openEmail = ctxRef.current.lastEmails[i]; }}>
-                    <span className="vm-from"><span className="vm-num">{i + 1}</span>{senderName(m.from)}</span>
-                    <span className="vm-date">{shortDate(m.date)}</span>
-                    <span className="vm-subject">{m.subject || "(no subject)"}</span>
-                    <span className="vm-snippet">{m.verdict ? `⚠️ ${m.verdict.reason}` : m.short || m.snippet}</span>
+                <li key={m.id} className={`mail-flow-item ${i % 2 ? "right" : "left"}`} style={{ animationDelay: `${i * 70}ms` }}>
+                  {i > 0 && <i className="mail-link" aria-hidden="true"><b /></i>}
+                  <button
+                    className={`mail-card ${m.unread ? "unread" : ""} ${m.verdict ? "risk" : ""}`}
+                    onClick={() => { setOpenId(m.id); ctxRef.current.openEmail = ctxRef.current.lastEmails[i]; }}
+                  >
+                    <span className="mc-label">
+                      {String(i + 1).padStart(2, "0")} · {m.verdict ? "Suspicious" : m.category || (m.unread ? "New" : "Email")}
+                      {m.unread && <i className="mc-dot" />}
+                    </span>
+                    <span className="mc-title">{m.subject || "(no subject)"}</span>
+                    <span className="mc-rule" />
+                    <span className="mc-from">{senderName(m.from)} <em>{shortDate(m.date)}</em></span>
+                    <span className="mc-snippet">{m.verdict ? `⚠️ ${m.verdict.reason}` : m.short || m.snippet}</span>
+                    <span className="mc-open">Open <span aria-hidden="true">→</span></span>
                   </button>
                 </li>
               ))}
-            </ul>
+            </ol>
           </>
         )}
       </section>

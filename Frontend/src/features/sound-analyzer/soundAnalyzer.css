@@ -10,9 +10,9 @@
   min-height: 520px;
   overflow: hidden;
   background:
-    radial-gradient(1200px 600px at 50% 120%, rgba(99, 102, 241, 0.18), transparent 60%),
-    radial-gradient(circle at 50% 46%, #0d1024 0%, #05060d 60%);
-  color: #e6e8ff;
+    radial-gradient(1200px 600px at 50% 120%, rgba(255, 120, 40, 0.18), transparent 60%),
+    radial-gradient(circle at 50% 46%, #121214 0%, #060607 60%);
+  color: #f2f2f3;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -22,8 +22,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(129, 140, 248, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(129, 140, 248, 0.06) 1px, transparent 1px);
+    linear-gradient(rgba(255, 178, 122, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 178, 122, 0.06) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(circle at 50% 46%, black 0%, transparent 65%);
   pointer-events: none;
@@ -46,14 +46,14 @@
   backdrop-filter: blur(12px);
   font-size: 13px;
   letter-spacing: 0.02em;
-  color: #a5a9d6;
+  color: #a3a3ab;
   white-space: nowrap;
   transition: color 0.3s, border-color 0.3s, box-shadow 0.3s;
 }
-.sa-dot { width: 8px; height: 8px; border-radius: 50%; background: #4b4f72; transition: background 0.3s, box-shadow 0.3s; }
-.sa-status.is-on .sa-dot { background: #818cf8; }
-.sa-status.is-voice { color: #fff; border-color: rgba(34, 211, 238, 0.5); box-shadow: 0 0 24px rgba(34, 211, 238, 0.25); }
-.sa-status.is-voice .sa-dot { background: #22d3ee; box-shadow: 0 0 10px #22d3ee; animation: sa-blink 0.8s ease-in-out infinite; }
+.sa-dot { width: 8px; height: 8px; border-radius: 50%; background: #4a4a50; transition: background 0.3s, box-shadow 0.3s; }
+.sa-status.is-on .sa-dot { background: #ffb27a; }
+.sa-status.is-voice { color: #fff; border-color: rgba(255, 138, 61, 0.5); box-shadow: 0 0 24px rgba(255, 138, 61, 0.25); }
+.sa-status.is-voice .sa-dot { background: #ff8a3d; box-shadow: 0 0 10px #ff8a3d; animation: sa-blink 0.8s ease-in-out infinite; }
 @keyframes sa-blink { 50% { opacity: 0.4; } }
 
 .sa-controls {
@@ -73,7 +73,7 @@
   padding: 2px;
   border: 0;
   border-radius: 999px;
-  background: conic-gradient(from var(--sa-angle), #22d3ee, #818cf8, #e879f9, #22d3ee);
+  background: conic-gradient(from var(--sa-angle), #ff8a3d, #ffb27a, #ffd29a, #ff8a3d);
   cursor: pointer;
   animation: sa-spin 4s linear infinite;
   transition: transform 0.15s;
@@ -83,13 +83,13 @@
   display: block;
   padding: 13px 34px;
   border-radius: 999px;
-  background: #0b0d1c;
+  background: #111113;
   color: #fff;
   font: 600 15px system-ui, sans-serif;
   letter-spacing: 0.02em;
   transition: background 0.2s;
 }
-.sa-start:hover span { background: #12152b; }
+.sa-start:hover span { background: #18181b; }
 .sa-start.is-on { animation-duration: 1.2s; }
 @keyframes sa-spin { to { --sa-angle: 360deg; } }
 
@@ -106,12 +106,12 @@
   border: 0;
   border-radius: 999px;
   background: none;
-  color: #8f93bf;
+  color: #8f8f98;
   font: 12px system-ui, sans-serif;
   cursor: pointer;
 }
-.sa-seg button.on { background: rgba(129, 140, 248, 0.22); color: #fff; }
-.sa-noise { font-size: 12px; color: #8f93bf; }
+.sa-seg button.on { background: rgba(255, 178, 122, 0.22); color: #fff; }
+.sa-noise { font-size: 12px; color: #8f8f98; }
 .sa-error { margin: 0; padding: 8px 14px; border-radius: 8px; background: rgba(248, 113, 113, 0.15); color: #fca5a5; font-size: 13px; }
 
 @media (prefers-reduced-motion: reduce) {

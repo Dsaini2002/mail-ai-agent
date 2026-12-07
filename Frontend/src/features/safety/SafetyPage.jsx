@@ -1,6 +1,6 @@
 import { useState } from "react";
 import SignInPrompt from "../../components/SignInPrompt.jsx";
-import EmailView from "../inbox/EmailView.jsx";
+import EmailReader from "../email-reader/EmailReader.jsx";
 import { senderName, shortDate } from "../../components/useRecentEmails.js";
 import { scanInbox } from "./api.js";
 import "../../components/page.css";
@@ -29,12 +29,11 @@ export default function SafetyPage({ user }) {
       </div>
       {error && <p className="page-error">{error}</p>}
       {flagged?.length === 0 && <div className="empty">✅ Nothing suspicious found in your recent emails.</div>}
-      {openId ? (
-        <div className="card" style={{ padding: 0 }}><EmailView id={openId} onClose={() => setOpenId(null)} /></div>
-      ) : (
+      {openId && <EmailReader id={openId} onClose={() => setOpenId(null)} />}
+      {(
         <div className="stack">
           {flagged?.map((m) => (
-            <button key={m.id} className="mail-row" onClick={() => setOpenId(m.id)} style={{ borderColor: m.verdict.risk === "dangerous" ? "#f5c2c0" : "#fde3b8" }}>
+            <button key={m.id} className="mail-row" onClick={() => setOpenId(m.id)} style={{ borderColor: m.verdict.risk === "dangerous" ? "rgba(248,113,113,0.5)" : "rgba(251,191,36,0.4)" }}>
               <span className="from">{senderName(m.from)}</span><span className="muted">{shortDate(m.date)}</span>
               <span className="subject">{m.subject}</span>
               <span className="snippet" style={{ whiteSpace: "normal" }}>

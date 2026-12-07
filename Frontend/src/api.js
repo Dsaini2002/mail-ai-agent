@@ -1,3 +1,4 @@
+import { readResponse } from "./http.js";
 // ---------- First-time setup ----------
 export async function getSetupStatus() {
   const res = await fetch("/api/setup/status");
@@ -29,11 +30,7 @@ export async function signOut() {
 }
 
 // ---------- Gmail ----------
-async function json(res) {
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Request failed");
-  return data;
-}
+const json = readResponse;
 
 export const listEmails = ({ q = "", max = 10, pageToken } = {}) =>
   fetch(`/api/gmail/messages?${new URLSearchParams({ q, max, ...(pageToken && { pageToken }) })}`, {
@@ -86,7 +83,7 @@ export async function textToSpeech(text, voice) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text, voice }),
   });
-  if (!res.ok) throw new Error((await res.json()).error || "TTS failed");
+  if (!res.ok) await readResponse(res); // throws a clear message (also handles empty answers)
   return res.blob(); // audio/wav
 }
 

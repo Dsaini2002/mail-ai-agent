@@ -1,6 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
-import { speechToText, textToSpeech } from "../services/gemini.js";
+import { speechToText, textToSpeech, voiceStatus } from "../services/gemini.js";
 
 const router = Router();
 const ttsCache = new Map(); // text -> wav (keeps repeated phrases like the greeting fast and free)
@@ -37,5 +37,8 @@ router.post("/tts", async (req, res, next) => {
     next(err);
   }
 });
+
+// GET /api/voice/status  -> which voice models still have quota today
+router.get("/status", (req, res) => res.json({ models: voiceStatus() }));
 
 export default router;

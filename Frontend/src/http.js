@@ -1,10 +1,21 @@
 // Small fetch helpers shared by every feature's api.js
-async function handle(res) {
-  const type = res.headers.get("content-type") || "";
-  const data = type.includes("application/json") ? await res.json() : null;
-  if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`);
+// Read a response safely (an empty or non-JSON answer won't crash) and turn errors into clear messages
+export async function readResponse(res) {
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch {}
+  if (!res.ok) {
+    if (res.status === 401) window.dispatchEvent(new Event("auth-expired")); // sign-in ended -> show "Sign in" again
+    const msg =
+      data?.error ||
+      (res.status >= 502 || res.status === 500 && !text ? "Can't reach the backend right now. Is it running? Try again in a moment." : `Request failed (${res.status})`);
+    const err = new Error(msg);
+    err.status = res.status;
+    throw err;
+  }
   return data;
 }
+const handle = readResponse;
 export const getJSON = (url) => fetch(url, { credentials: "include" }).then(handle);
 const send = (method) => (url, body) =>
   fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(handle);

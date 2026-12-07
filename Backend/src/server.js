@@ -10,6 +10,7 @@ import setupRoutes from "./routes/setup.js";
 import memoryRoutes from "./memory/memoryRoutes.js";
 import featureRoutes from "./features/index.js";
 import { config } from "./config.js";
+import { FileSessionStore } from "./shared/fileSessionStore.js";
 import { attachLiveTranscribe } from "./services/liveTranscribe.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -22,6 +23,7 @@ if (isProd) app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb" }));
 app.use(
   session({
+    store: new FileSessionStore(path.join(__dirname, "..", "data", "sessions")), // sign-ins survive restarts
     secret: config.sessionSecret,
     resave: false,
     saveUninitialized: false,
@@ -44,7 +46,7 @@ app.get(/^\/(?!api|auth).*/, (req, res) => res.sendFile(path.join(dist, "index.h
 
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(err.status || 500).json({ error: err.message || "Server error" });
+  res.status(err.status || 500).json({ error: err.message || "Server error", ...(err.code && { code: err.code }), ...(err.resetAt && { resetAt: err.resetAt }) });
 });
 
 const server = app.listen(PORT, () => console.log(`Backend running at http://localhost:${PORT}`));

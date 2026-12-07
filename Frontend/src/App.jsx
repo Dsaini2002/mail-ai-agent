@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Setup from "./Setup.jsx";
-import Greeting from "./Greeting.jsx";
 import Nav from "./components/Nav.jsx";
 import MemoryPage from "./memory/MemoryPage.jsx";
 import { features, watchers } from "./features/registry.js";
@@ -19,11 +18,12 @@ function MainApp() {
       <Toasts />
       <Routes>
         <Route path="/features" element={<FeaturesHub />} />
-        <Route path="/" element={<Greeting />} />
+        <Route path="/" element={<Navigate to="/features/voice-assistant" replace />} />
         {features.map(({ path, Page }) => (
           <Route key={path} path={path} element={<Page user={user} />} />
         ))}
         <Route path="/memory" element={<MemoryPage user={user} />} />
+        <Route path="*" element={<Navigate to="/features/voice-assistant" replace />} />
       </Routes>
     </BrowserRouter>
   );

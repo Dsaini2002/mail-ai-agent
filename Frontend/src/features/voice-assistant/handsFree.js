@@ -10,8 +10,9 @@ import { loadPcmWorklet } from "../../pcmWorklet.js";
 import { attachVoiceDetector } from "../sound-analyzer/voiceDetector.js";
 
 const PREROLL_CHUNKS = 8;      // keep the last ~0.8 s so the first word isn't cut off
-const END_SILENCE_MS = 1200;   // this much quiet after you speak = end of sentence
-const NO_FINAL_WAIT_MS = 2500; // if Gemini hasn't finalized by then, use what we have
+const END_SILENCE_MS = 900;    // this much quiet after you speak = end of sentence
+const FINAL_WAIT_MS = 700;     // after asking Gemini to finish, wait at most this long for the final text
+const NO_FINAL_WAIT_MS = 2500; // a sound with no words at all is dropped after this
 const IDLE_CLOSE_MS = 20000;   // close the Gemini session after 20 s without speech
 const MAX_QUEUE = 80;          // ~8 s of audio waiting for the connection
 const MAX_UTTERANCE_MS = 15000; // a noisy room can't keep Pip listening forever
@@ -41,6 +42,7 @@ export async function startHandsFree({ onState, onInterim, onUtterance, onLevel,
   let interimText = "";
   let lastTextAt = 0;
   let state = "";
+  let flushAt = 0;          // when we asked Gemini to finalize the sentence
 
   const setState = (s) => { if (s !== state) { state = s; onState?.(s); } };
 
@@ -111,6 +113,7 @@ export async function startHandsFree({ onState, onInterim, onUtterance, onLevel,
       lastSpeechAt = now;
       if (!active) {
         active = true;
+        flushAt = 0;
         startedAt = now;
         finalText = "";
         interimText = "";
@@ -125,8 +128,13 @@ export async function startHandsFree({ onState, onInterim, onUtterance, onLevel,
       const textQuietFor = now - lastTextAt;
       if (now - startedAt > MAX_UTTERANCE_MS) {
         finishUtterance();
-      } else if (quietFor > END_SILENCE_MS && (finalText || interimText) && textQuietFor > 600) {
-        if (finalText || quietFor > NO_FINAL_WAIT_MS) finishUtterance();
+      } else if (quietFor > END_SILENCE_MS && (finalText || interimText)) {
+        // you stopped talking: tell Gemini the sentence is over so it sends the final text right away
+        if (!flushAt) {
+          flushAt = now;
+          if (ws && wsReady && ws.readyState === 1) ws.send("stop");
+        }
+        if ((finalText && textQuietFor > 250) || now - flushAt > FINAL_WAIT_MS) finishUtterance();
       } else if (quietFor > NO_FINAL_WAIT_MS + 2000 && !finalText && !interimText) {
         // it was a noise, not words
         active = false;

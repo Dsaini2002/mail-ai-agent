@@ -50,9 +50,9 @@ export function createOrbRenderer(canvas, { core = true } = {}) {
 
     // 1. aura
     const aura = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * (3 + energy * 2));
-    aura.addColorStop(0, `hsla(${200 + hueShift % 60}, 100%, 60%, ${0.12 + energy * 0.35})`);
-    aura.addColorStop(0.5, `hsla(${265 + hueShift % 40}, 90%, 55%, ${0.05 + energy * 0.15})`);
-    aura.addColorStop(1, "hsla(260, 90%, 50%, 0)");
+    aura.addColorStop(0, `hsla(${22 + hueShift % 14}, 100%, 58%, ${0.12 + energy * 0.35})`);
+    aura.addColorStop(0.5, `hsla(${32 + hueShift % 10}, 95%, 55%, ${0.05 + energy * 0.15})`);
+    aura.addColorStop(1, "hsla(25, 90%, 50%, 0)");
     ctx.fillStyle = aura;
     ctx.fillRect(0, 0, w, h);
 
@@ -60,11 +60,11 @@ export function createOrbRenderer(canvas, { core = true } = {}) {
     if (speaking && Math.random() < 0.3 + audio.level) {
       for (let i = 0; i < 1 + audio.level * 4; i++) {
         const a = Math.random() * Math.PI * 2;
-        particles.push({ a, r: R * 1.1, v: 0.6 + Math.random() * 2.5 * (0.3 + audio.level), life: 1, size: 0.6 + Math.random() * 1.8, hue: 190 + Math.random() * 100 });
+        particles.push({ a, r: R * 1.1, v: 0.6 + Math.random() * 2.5 * (0.3 + audio.level), life: 1, size: 0.6 + Math.random() * 1.8, hue: 18 + Math.random() * 28 });
       }
     }
     if (particles.length < 40 && Math.random() < 0.05) {
-      particles.push({ a: Math.random() * Math.PI * 2, r: R * (1.3 + Math.random()), v: 0.15, life: 1, size: 0.8, hue: 210 });
+      particles.push({ a: Math.random() * Math.PI * 2, r: R * (1.3 + Math.random()), v: 0.15, life: 1, size: 0.8, hue: 30 });
     }
     ctx.globalCompositeOperation = "lighter";
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -82,9 +82,9 @@ export function createOrbRenderer(canvas, { core = true } = {}) {
     // waveform: a light beam through the middle of the orb
     const wy = cy, ww = Math.min(w * 0.92, 1100), wx = cx - ww / 2;
     const lg = ctx.createLinearGradient(wx, 0, wx + ww, 0);
-    lg.addColorStop(0, "rgba(34,211,238,0)");
-    lg.addColorStop(0.5, `rgba(167,139,250,${0.4 + energy * 0.6})`);
-    lg.addColorStop(1, "rgba(232,121,249,0)");
+    lg.addColorStop(0, "rgba(255,122,42,0)");
+    lg.addColorStop(0.5, `rgba(255,160,90,${0.4 + energy * 0.6})`);
+    lg.addColorStop(1, "rgba(255,210,154,0)");
     ctx.strokeStyle = lg;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -101,10 +101,10 @@ export function createOrbRenderer(canvas, { core = true } = {}) {
     // 3. spectrum ring
     const vals = audio ? bandValues(audio.freq, audio.hzPerBin) : null;
     const ring = ctx.createConicGradient(t * 0.4, cx, cy);
-    ring.addColorStop(0, "#22d3ee");
-    ring.addColorStop(0.33, "#818cf8");
-    ring.addColorStop(0.66, "#e879f9");
-    ring.addColorStop(1, "#22d3ee");
+    ring.addColorStop(0, "#ff7a2a");
+    ring.addColorStop(0.33, "#ffb27a");
+    ring.addColorStop(0.66, "#ffd9a8");
+    ring.addColorStop(1, "#ff7a2a");
     ctx.strokeStyle = ring;
     ctx.lineCap = "round";
     ctx.lineWidth = Math.max(2, (Math.PI * 2 * R) / BARS * 0.45);
@@ -142,7 +142,7 @@ export function createOrbRenderer(canvas, { core = true } = {}) {
         }
         ctx.closePath();
         const g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.05, cx, cy, R);
-        const hues = [[190, 255], [250, 300], [170, 210]][layer];
+        const hues = [[24, 14], [34, 20], [40, 28]][layer];
         g.addColorStop(0, `hsla(${hues[0]}, 100%, ${68 + energy * 8}%, ${0.5 + energy * 0.25})`);
         g.addColorStop(1, `hsla(${hues[1]}, 90%, 50%, ${0.15 + energy * 0.25})`);
         ctx.fillStyle = g;
