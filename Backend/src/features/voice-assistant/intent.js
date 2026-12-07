@@ -6,6 +6,7 @@ export const ACTIONS = [
   "open_email",      // open one of the listed emails
   "summarize",       // summarize an email or its whole thread
   "reply",           // draft a reply to an email
+  "compose_email",   // write a brand-new email
   "send_draft",      // user confirms sending the current draft
   "edit_draft",      // change the current draft
   "cancel_draft",    // don't send
@@ -29,12 +30,13 @@ const SCHEMA = {
     max: { type: "integer", minimum: 1, maximum: 50 },
     emailNumber: { type: "integer", description: "1-based number of the email in the current list, or 0 for the open email" },
     wholeThread: { type: "boolean" },
-    instruction: { type: "string", description: "For reply/edit_draft: what to say. For add_reminder: the full reminder request. For find_attachments: what file to find." },
+    emailTo: { type: "string", description: "An email address the user spoke for compose/send, else empty" },
+    instruction: { type: "string", description: "For reply/edit_draft/compose_email: what to say. For add_reminder: the full reminder request. For find_attachments: what file to find." },
     replyFound: { type: "string", description: "Short spoken reply with {count}" },
     replyNone: { type: "string" },
     say: { type: "string", description: "Short spoken reply for other/cancel actions" },
   },
-  required: ["action", "lang", "gmailQuery", "category", "max", "emailNumber", "wholeThread", "instruction", "replyFound", "replyNone", "say"],
+  required: ["action", "lang", "gmailQuery", "category", "max", "emailNumber", "wholeThread", "emailTo", "instruction", "replyFound", "replyNone", "say"],
 };
 
 // Understand a spoken command using the conversation so far
@@ -63,7 +65,8 @@ Actions:
 - open_email: "open the second one" -> emailNumber 2. "open it" -> the only/first one.
 - summarize: emailNumber (0 = open email), wholeThread true for "summarize the conversation/thread".
 - reply: emailNumber (0 = open email) + instruction = what the user wants to say.
-- send_draft: user confirms ("send", "yes send it", "bhej do") ONLY if a draft is waiting.
+- compose_email: write a NEW email (not a reply): "write a mail to my manager about 3 days vacation", "email Rahul that I'll be late", "ek mail likho...". instruction = the whole request; emailTo = an address if spoken.
+- send_draft: user confirms ("send", "yes send it", "bhej do") ONLY if a draft is waiting. If they also give an address ("send it to rahul@gmail.com"), put it in emailTo.
 - edit_draft: change the waiting draft; instruction = the change.
 - cancel_draft: "don't send", "cancel".
 - briefing: "what's new", "brief me", "aaj kya aaya".

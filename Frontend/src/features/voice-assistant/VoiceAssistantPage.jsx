@@ -10,11 +10,16 @@ import { downloadUrl } from "../attachments/api.js";
 import { sendDraft } from "../reply/api.js";
 import { playWithMouth } from "./pipVoice.js";
 import { sendCommand } from "./api.js";
+import { getStartBriefing } from "./startBriefing.js";
 import { startHandsFree } from "./handsFree.js";
 import "./voiceAssistant.css";
 import "./mailCards.css";
 
 const SILENCE_MS = 1300;
+
+// After Pip asks "Ready to send… say yes", only a clear yes sends. Checked in code, not by the AI.
+const YES = /^(yes|yeah|yep|yup|haan|han|haa|ha|ji|ji haan|confirm|confirmed|send|send it|yes send|yes,? send( it)?|ok(ay)?,? send( it)?|हाँ|हां|जी|भेज दो|bhej do)\b/i;
+const NO_WORDS = /\b(no|not|don'?t|do not|wait|stop|cancel|mat|nahi|nahin|na)\b|मत|नहीं/i;
 
 // Speak at most ~2 sentences (Gemini makes the whole audio before playing, so long text = long wait).
 // The full reply is always shown on screen.
@@ -31,19 +36,21 @@ export default function VoiceAssistantPage({ user }) {
   const [phase, setPhase] = useState("ready"); // ready | listening | thinking | speaking
   const [heard, setHeard] = useState("");
   const [interim, setInterim] = useState("");
-  const [reply, setReply] = useState("Hello! How are you doing? I'm Pip, your AI mail agent. Just talk to me.");
+  const [reply, setReply] = useState("Hello! I'm Pip, your AI mail agent.");
   const [error, setError] = useState("");
   const [typed, setTyped] = useState("");
   const [voiceOn, setVoiceOn] = useState(false);
 
   // results + conversation context (so "open the second one" works)
   const [emails, setEmails] = useState(null);
+  const [listLabel, setListLabel] = useState("Results");
   const [openId, setOpenId] = useState(null);
   const [draft, setDraft] = useState(null);
   const [summary, setSummary] = useState(null);
   const [files, setFiles] = useState(null);
   const [reminder, setReminder] = useState(null);
   const [sendState, setSendState] = useState("");
+  const [confirmSend, setConfirmSend] = useState(false); // Pip asked "send it?" and is waiting for a clear yes
   const [voiceError, setVoiceError] = useState("");
   const ctxRef = useRef({ history: [], lastEmails: [], openEmail: null, lastSearch: null });
 
@@ -57,6 +64,21 @@ export default function VoiceAssistantPage({ user }) {
 
   useEffect(() => () => { stopRef.current?.(); speechRef.current?.stop(); clearTimeout(silenceRef.current); }, []);
   useEffect(() => { const id = params.get("open"); if (id) setOpenId(id); }, [params]);
+
+  // When the app opens, Pip tells you about important emails (once per visit)
+  const greetedRef = useRef(false);
+  useEffect(() => {
+    if (!user || greetedRef.current || params.get("open")) return;
+    greetedRef.current = true;
+    welcome();
+  }, [user]);
+
+  // The "say yes to send" question expires after 30 seconds
+  useEffect(() => {
+    if (!confirmSend) return;
+    const t = setTimeout(() => setConfirmSend(false), 30000);
+    return () => clearTimeout(t);
+  }, [confirmSend]);
 
   // Opening an email starts a fresh chat about that email (the email list is still remembered)
   useEffect(() => {
@@ -118,6 +140,7 @@ export default function VoiceAssistantPage({ user }) {
       .then((hf) => {
         if (cancelled) return hf.stop();
         hfRef.current = hf;
+        if (busyRef.current) hf.pause(); // Pip is talking (e.g. the welcome): don't listen to ourselves
         if (!hf.audioRunning) setNeedsTap(true); // browser wants one click first
       })
       .catch((err) => {
@@ -200,6 +223,25 @@ export default function VoiceAssistantPage({ user }) {
   // ---- 2. Gemini decides, the right feature runs ----
   runRef.current = (text) => runCommand(text);
   async function runCommand(text) {
+    // Waiting for a "yes" to send? Handle it here, in the browser, without asking the AI.
+    if (confirmSend) {
+      setConfirmSend(false);
+      setHeard(text);
+      const t = text.trim().replace(/[.!?]+$/, "");
+      if (draft && YES.test(t) && !NO_WORDS.test(t)) {
+        busyRef.current = true;
+        hfRef.current?.pause();
+        await sendNow();
+        setReply("Done, your email has been sent.");
+        await say("Done, your email has been sent.");
+        setPhase("ready");
+        busyRef.current = false;
+        if (!mutedRef.current && !document.hidden) setTimeout(() => !busyRef.current && hfRef.current?.resume(), 300);
+        return;
+      }
+      setReply("Okay, I haven't sent it. You can edit it, or tap Send when you're ready.");
+      if (NO_WORDS.test(t)) return;
+    }
     busyRef.current = true;
     hfRef.current?.pause(); // don't listen to ourselves
     setHeard(text);
@@ -213,6 +255,7 @@ export default function VoiceAssistantPage({ user }) {
 
       if (res.emails) {
         setEmails(res.emails);
+        setListLabel("Results");
         ctx.lastEmails = res.emails.map((e) => ({ id: e.id, threadId: e.threadId, from: senderName(e.from), subject: e.subject }));
         setOpenId(null);
       }
@@ -227,7 +270,7 @@ export default function VoiceAssistantPage({ user }) {
       setReminder(res.reminder || null);
       if (res.draft) { setDraft(res.draft); setSendState(""); }
       if (res.clearDraft) setDraft(null);
-      if (res.sent) setSendState("sent");
+      setConfirmSend(Boolean(res.confirmSend && (res.draft || draft)));
 
       if (res.speak !== false) await say(res.reply);
       if (res.navigate) navigate(res.navigate);
@@ -240,7 +283,7 @@ export default function VoiceAssistantPage({ user }) {
   }
 
   // ---- 3. Pip answers out loud ----
-  async function say(text) {
+  async function say(text, { quiet = false } = {}) {
     text = forSpeech(text);
     setPhase("speaking");
     setVoiceError("");
@@ -248,8 +291,44 @@ export default function VoiceAssistantPage({ user }) {
       speechRef.current = await playWithMouth(text, robotRef.current);
       await speechRef.current.done;
     } catch (err) {
-      setVoiceError(err.message); // show why Pip couldn't speak instead of staying silent
+      if (!quiet) setVoiceError(err.message); // show why Pip couldn't speak instead of staying silent
     }
+  }
+
+  // ---- welcome: important emails when the app opens ----
+  async function welcome() {
+    const h = new Date().getHours();
+    const first = (user?.name || "").split(" ")[0];
+    const hi = `${h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"}${first ? `, ${first}` : ""}!`;
+    setReply(`${hi} Let me check your inbox for anything important…`);
+    setPhase("thinking");
+    busyRef.current = true;
+    hfRef.current?.pause();
+    let text;
+    try {
+      const b = await getStartBriefing();
+      const imp = b.important || [];
+      if (imp.length) {
+        const items = imp.slice(0, 3).map((m) => m.short || `an email from ${senderName(m.from)}`);
+        const list = items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : items[0];
+        text = `${hi} You have ${imp.length} important email${imp.length > 1 ? "s" : ""}: ${list}.${imp.length > 3 ? " The rest are below." : ""}`;
+        setEmails(imp);
+        setListLabel("Important");
+        ctxRef.current.lastEmails = imp.map((e) => ({ id: e.id, threadId: e.threadId, from: senderName(e.from), subject: e.subject }));
+      } else if (b.total) {
+        text = `${hi} Nothing urgent today. You have ${b.total} new email${b.total > 1 ? "s" : ""} from the last 24 hours, but none look important.`;
+      } else {
+        text = `${hi} No new emails in the last 24 hours. Just talk to me if you need anything.`;
+      }
+      ctxRef.current.history = [{ role: "pip", text }];
+    } catch {
+      text = `${hi} I'm Pip, your AI mail agent. Just talk to me.`;
+    }
+    setReply(text);
+    await say(text, { quiet: true }); // if the browser blocks sound before a click, the text is still there
+    setPhase("ready");
+    busyRef.current = false;
+    if (!mutedRef.current && !document.hidden) setTimeout(() => !busyRef.current && hfRef.current?.resume(), 300);
   }
 
   async function hearAgain() {
@@ -338,13 +417,16 @@ export default function VoiceAssistantPage({ user }) {
         {openId && (draft || summary || sendState === "sent") && <div className="va-side">
         {draft && (
           <div className="va-card va-draft">
-            <div className="va-card-head">✉️ Reply draft <span>to {draft.to}</span></div>
+            <div className="va-card-head">✉️ {draft.compose ? "New email" : "Reply draft"}</div>
+            <input className="va-input" value={draft.to || ""} onChange={(e) => setDraft({ ...draft, to: e.target.value })} placeholder={draft.toName ? `To: ${draft.toName}'s email address` : "To: name@example.com"} />
             <input className="va-input" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
             <textarea className="va-input" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={7} />
             <div className="va-actions">
-              <button className="va-primary" onClick={sendNow} disabled={sendState === "sending"}>{sendState === "sending" ? "Sending…" : "Send"}</button>
+              <button className="va-primary" onClick={sendNow} disabled={sendState === "sending" || !/@/.test(draft.to || "")}>{sendState === "sending" ? "Sending…" : "Send"}</button>
               <button onClick={() => setDraft(null)}>Cancel</button>
-              <span className="va-hint">or say “send it” / “make it more formal”</span>
+              <span className="va-hint">
+                {confirmSend ? "Pip is waiting: say “yes, send” or tap Send" : /@/.test(draft.to || "") ? "nothing is sent until you tap Send or say “send it” and then “yes”" : "add the email address first"}
+              </span>
             </div>
           </div>
         )}
@@ -359,13 +441,16 @@ export default function VoiceAssistantPage({ user }) {
         {!openId && <>
         {draft && (
           <div className="va-card va-draft">
-            <div className="va-card-head">✉️ Reply draft <span>to {draft.to}</span></div>
+            <div className="va-card-head">✉️ {draft.compose ? "New email" : "Reply draft"}</div>
+            <input className="va-input" value={draft.to || ""} onChange={(e) => setDraft({ ...draft, to: e.target.value })} placeholder={draft.toName ? `To: ${draft.toName}'s email address` : "To: name@example.com"} />
             <input className="va-input" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
             <textarea className="va-input" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={7} />
             <div className="va-actions">
-              <button className="va-primary" onClick={sendNow} disabled={sendState === "sending"}>{sendState === "sending" ? "Sending…" : "Send"}</button>
+              <button className="va-primary" onClick={sendNow} disabled={sendState === "sending" || !/@/.test(draft.to || "")}>{sendState === "sending" ? "Sending…" : "Send"}</button>
               <button onClick={() => setDraft(null)}>Cancel</button>
-              <span className="va-hint">or say “send it” / “make it more formal”</span>
+              <span className="va-hint">
+                {confirmSend ? "Pip is waiting: say “yes, send” or tap Send" : /@/.test(draft.to || "") ? "nothing is sent until you tap Send or say “send it” and then “yes”" : "add the email address first"}
+              </span>
             </div>
           </div>
         )}
@@ -396,7 +481,7 @@ export default function VoiceAssistantPage({ user }) {
         {emails && (
           <>
             <h2 className="va-list-title">
-              <span>{emails.length ? "Results" : "No results"}</span>
+              <span>{emails.length ? listLabel : "No results"}</span>
               {emails.length ? `${emails.length} email${emails.length > 1 ? "s" : ""}` : "No emails found"}
             </h2>
             <ol className="mail-flow">

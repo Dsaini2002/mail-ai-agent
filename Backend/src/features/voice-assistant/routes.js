@@ -5,7 +5,7 @@ import { understandCommand } from "./intent.js";
 import { searchEmails } from "./search.js";
 import { buildBriefing } from "../briefing/service.js";
 import { summarizeEmail, summarizeThread } from "../summaries/service.js";
-import { draftReply, sendDraft } from "../reply/service.js";
+import { draftReply } from "../reply/service.js"; // note: no sending from voice; only the Send button / a spoken "yes" confirmation in the browser sends
 import { parseReminder } from "../calendar/parse.js";
 import { addReminder, listReminders } from "../calendar/store.js";
 import { draftNew } from "../reply/service.js";
@@ -14,9 +14,16 @@ import { findCandidates } from "../unsubscribe/service.js";
 import { findFollowUps } from "../follow-ups/service.js";
 import { scanInbox } from "../safety/service.js";
 import { getSettings } from "../privacy/service.js";
+import { draftEmail } from "../compose/service.js";
 
 const router = Router();
 router.use(requireAuth);
+
+// The user's own words must contain "send" (in any of these forms) and no "don't / not / mat / nahi".
+// This is checked in code, not by the AI, so a misheard or vague sentence can't trigger sending.
+const SEND_WORDS = /\b(send|sent)\b|bhej|bhejo|भेज|भेजो|envía|enviar|envoie|envoyer|senden|schick/i;
+const NEGATION = /\b(don'?t|do not|not|never|no|wait|stop|cancel|mat|nahi|nahin|na)\b|मत|नहीं|ना\b/i;
+export const clearlySaidSend = (text) => SEND_WORDS.test(text) && !NEGATION.test(text);
 
 const pick = (ctx, n) => (n > 0 ? ctx.lastEmails?.[n - 1] : ctx.openEmail || ctx.lastEmails?.[0]);
 
@@ -64,6 +71,11 @@ router.post("/command", async (req, res, next) => {
       }
       case "reply":
       case "edit_draft": {
+        if (plan.action === "edit_draft" && ctx.draft?.compose) {
+          const d = await draftEmail({ instruction: plan.instruction || text, previous: ctx.draft, to: ctx.draft.to, userName: user.name || "", timeZone: ctx.timeZone || "UTC" });
+          Object.assign(out, { draft: { ...d, compose: true }, reply: "Done, I've updated it. Should I send it?" });
+          break;
+        }
         const e = plan.action === "edit_draft" && ctx.draft ? { id: ctx.draft.replyingTo?.id } : pick(ctx, plan.emailNumber);
         if (!e?.id) { out.reply = "Which email should I reply to? Open one first."; break; }
         const instruction = plan.action === "edit_draft" && ctx.draft
@@ -74,10 +86,24 @@ router.post("/command", async (req, res, next) => {
         Object.assign(out, { draft, reply: `I've written your reply to ${draft.to.replace(/<[^>]+>/, "").replace(/"/g, "").trim()}. It's on the screen. Should I send it?` });
         break;
       }
+      case "compose_email": {
+        const d = await draftEmail({ instruction: plan.instruction || text, to: plan.emailTo, userName: user.name || "", timeZone: ctx.timeZone || "UTC" });
+        const draft = { ...d, compose: true };
+        Object.assign(out, {
+          draft,
+          reply: draft.to
+            ? `I've written your email: “${draft.subject}”. It's on the screen. Should I send it?`
+            : `I've written your email: “${draft.subject}”. Who should I send it to? You can type the address or say it.`,
+        });
+        break;
+      }
       case "send_draft": {
-        if (!ctx.draft) { out.reply = "There's no reply waiting to be sent."; break; }
-        const sent = await sendDraft(gmail, ctx.draft);
-        Object.assign(out, { sent, clearDraft: true, reply: plan.say || "Done, your email has been sent." });
+        // SAFETY: never send from here. Only ask for a clear confirmation.
+        if (!ctx.draft) { out.reply = "There's no email waiting to be sent."; break; }
+        if (!clearlySaidSend(text)) { out.reply = "I haven't sent anything. If you want me to send it, say “send it”."; break; }
+        const draft = plan.emailTo ? { ...ctx.draft, to: plan.emailTo } : ctx.draft;
+        if (!/@/.test(draft.to || "")) { Object.assign(out, { draft, reply: "Who should I send it to? Type or say the email address." }); break; }
+        Object.assign(out, { draft, confirmSend: true, reply: `Ready to send to ${draft.to.replace(/<[^>]+>/, "").trim() || draft.to}. Say “yes, send” or tap Send to confirm.` });
         break;
       }
       case "cancel_draft":

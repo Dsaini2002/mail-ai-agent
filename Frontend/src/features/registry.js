@@ -4,6 +4,7 @@
 import VoiceAssistantPage from "./voice-assistant/VoiceAssistantPage.jsx";
 import BriefingPage from "./briefing/BriefingPage.jsx";
 import CalendarPage from "./calendar/CalendarPage.jsx";
+import ComposePage from "./compose/ComposePage.jsx";
 import ReplyPage from "./reply/ReplyPage.jsx";
 import SummariesPage from "./summaries/SummariesPage.jsx";
 import AlertsPage from "./alerts/AlertsPage.jsx";
@@ -25,6 +26,8 @@ export const features = [
     description: "One tap and Pip tells you what's new and what's important today.", say: "What's new in my inbox?" },
   { path: "/features/calendar", name: "Calendar", nav: true, icon: "📅", Page: CalendarPage,
     description: "Tell Pip what to remember and when. On that date Pip reminds you, and an email can be ready to send.", say: "Remind me to send the rent message on 10 December" },
+  { path: "/features/compose", name: "Compose", nav: true, icon: "✍️", Page: ComposePage,
+    description: "Say what the email is about. Gemini writes the subject and message, and you send it.", say: "Write a mail to my manager about 3 days vacation" },
   { path: "/features/reply", name: "Reply by voice", icon: "🗣️", Page: ReplyPage,
     description: "Say what you want to reply. Gemini writes a polished email, and you send it.", say: "Reply that Monday 11 works for me" },
   { path: "/features/summaries", name: "Smart summaries", icon: "✨", Page: SummariesPage,

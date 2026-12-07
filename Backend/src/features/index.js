@@ -13,6 +13,7 @@ import attachments from "./attachments/routes.js";
 import safety from "./safety/routes.js";
 import privacy from "./privacy/routes.js";
 import calendar from "./calendar/routes.js";
+import compose from "./compose/routes.js";
 
 // Every feature lives in its own folder and is added here.
 // Add a new feature: import its routes.js and add router.use("/<feature-name>", ...)
@@ -31,5 +32,6 @@ router.use("/attachments", attachments);
 router.use("/safety", safety);
 router.use("/privacy", privacy);
 router.use("/calendar", calendar);
+router.use("/compose", compose);
 
 export default router;

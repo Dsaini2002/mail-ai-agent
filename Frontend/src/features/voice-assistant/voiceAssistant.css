@@ -178,3 +178,4 @@
 .va-side .va-card { background: rgba(20, 20, 22, 0.9); }
 /* not enough room next to the reader on smaller screens */
 @media (max-width: 1240px) { .va.reading .va-stage { display: none; } }
+.va-actions button:disabled { opacity: 0.4; cursor: default; }
