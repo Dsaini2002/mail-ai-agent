@@ -16,8 +16,8 @@ export async function draftReply(gmail, { messageId, instruction, userName = "" 
 
   const out = await generateJson(
     `Write an email reply for the user${userName ? ` (${userName})` : ""}.
-What the user wants to say (may be English, Hindi or Hinglish): """${instruction}"""
-Write the reply in the same language as the original email, unless the user asks for another language.
+What the user wants to say: """${instruction}"""
+Always write the reply in English.
 Polite, natural, concise. Include a greeting and sign off with the user's first name if known. No placeholders like [Name].
 Subject: keep the original subject with "Re: " in front.
 
@@ -43,7 +43,7 @@ export async function draftNew({ to, instruction, userName = "" }) {
   const out = await generateJson(
     `Write a short, polite email for the user${userName ? ` (${userName})` : ""} to ${to || "the recipient"}.
 What it should say: """${instruction}"""
-Use the language the user used. No placeholders like [Name].`,
+Write it in English. No placeholders like [Name].`,
     SCHEMA
   );
   return { to, subject: out.subject, body: out.body };

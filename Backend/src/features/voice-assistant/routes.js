@@ -15,6 +15,7 @@ import { findFollowUps } from "../follow-ups/service.js";
 import { scanInbox } from "../safety/service.js";
 import { getSettings } from "../privacy/service.js";
 import { draftEmail } from "../compose/service.js";
+import { findAddress } from "../compose/address.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -38,7 +39,7 @@ router.post("/command", async (req, res, next) => {
     const user = req.session.user;
 
     const plan = await understandCommand(text, { ...ctx, hasDraft: Boolean(ctx.draft) });
-    const lang = plan.lang || "en";
+    const lang = "en"; // Pip speaks and replies in English only
     const out = { heard: text, action: plan.action, lang };
 
     switch (plan.action) {
@@ -72,8 +73,16 @@ router.post("/command", async (req, res, next) => {
       case "reply":
       case "edit_draft": {
         if (plan.action === "edit_draft" && ctx.draft?.compose) {
-          const d = await draftEmail({ instruction: plan.instruction || text, previous: ctx.draft, to: ctx.draft.to, userName: user.name || "", timeZone: ctx.timeZone || "UTC" });
-          Object.assign(out, { draft: { ...d, compose: true }, reply: "Done, I've updated it. Should I send it?" });
+          // a new address said or typed ("change it to dinesh at gmail dot com") replaces the old one
+          const newTo = findAddress(plan.emailTo) || findAddress(text);
+          const onlyAddress = newTo && /\b(address|email id|mail id|send (it )?to|change (it |the )?(to|recipient)|recipient)\b/i.test(text) && !/\b(body|subject|tone|shorter|longer|formal|add|remove|rewrite)\b/i.test(text);
+          const d = onlyAddress
+            ? { ...ctx.draft, to: newTo }
+            : await draftEmail({ instruction: plan.instruction || text, previous: ctx.draft, to: newTo || ctx.draft.to, userName: user.name || "", timeZone: ctx.timeZone || "UTC" });
+          Object.assign(out, {
+            draft: { ...d, compose: true },
+            reply: newTo ? `Done, it will go to ${newTo}. Should I send it?` : /@/.test(d.to || "") ? "Done, I've updated it. Should I send it?" : "Done, I've updated it. Who should I send it to? Say or type the email address.",
+          });
           break;
         }
         const e = plan.action === "edit_draft" && ctx.draft ? { id: ctx.draft.replyingTo?.id } : pick(ctx, plan.emailNumber);
@@ -87,7 +96,7 @@ router.post("/command", async (req, res, next) => {
         break;
       }
       case "compose_email": {
-        const d = await draftEmail({ instruction: plan.instruction || text, to: plan.emailTo, userName: user.name || "", timeZone: ctx.timeZone || "UTC" });
+        const d = await draftEmail({ instruction: plan.instruction || text, to: findAddress(plan.emailTo) || findAddress(text), userName: user.name || "", timeZone: ctx.timeZone || "UTC" });
         const draft = { ...d, compose: true };
         Object.assign(out, {
           draft,
@@ -101,7 +110,8 @@ router.post("/command", async (req, res, next) => {
         // SAFETY: never send from here. Only ask for a clear confirmation.
         if (!ctx.draft) { out.reply = "There's no email waiting to be sent."; break; }
         if (!clearlySaidSend(text)) { out.reply = "I haven't sent anything. If you want me to send it, say “send it”."; break; }
-        const draft = plan.emailTo ? { ...ctx.draft, to: plan.emailTo } : ctx.draft;
+        const newTo = findAddress(plan.emailTo) || findAddress(text);
+        const draft = newTo ? { ...ctx.draft, to: newTo } : ctx.draft;
         if (!/@/.test(draft.to || "")) { Object.assign(out, { draft, reply: "Who should I send it to? Type or say the email address." }); break; }
         Object.assign(out, { draft, confirmSend: true, reply: `Ready to send to ${draft.to.replace(/<[^>]+>/, "").trim() || draft.to}. Say “yes, send” or tap Send to confirm.` });
         break;

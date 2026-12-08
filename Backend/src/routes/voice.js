@@ -1,6 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
-import { speechToText, textToSpeech, voiceStatus } from "../services/gemini.js";
+import { speechToText, voiceStatus } from "../services/gemini.js";
+import { speak } from "../services/tts.js";
 
 const router = Router();
 const ttsCache = new Map(); // text -> wav (keeps repeated phrases like the greeting fast and free)
@@ -26,7 +27,7 @@ router.post("/tts", async (req, res, next) => {
     const key = `${voice || ""}|${text}`;
     let wav = ttsCache.get(key);
     if (!wav) {
-      wav = await textToSpeech(text.slice(0, 5000), voice);
+      wav = await speak(text.slice(0, 5000));
       if (text.length <= 300) {
         if (ttsCache.size >= 100) ttsCache.delete(ttsCache.keys().next().value);
         ttsCache.set(key, wav);

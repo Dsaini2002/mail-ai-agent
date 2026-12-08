@@ -1,0 +1,40 @@
+.vorb {
+  --level: 0;
+  position: relative;
+  width: 360px;
+  height: 360px;
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+.vorb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* soft light behind the sphere that grows with the voice */
+.vorb-glow {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(255, 79, 216, 0.35), transparent 60%),
+    radial-gradient(circle at 50% 75%, rgba(79, 107, 255, 0.35), transparent 60%);
+  filter: blur(38px);
+  opacity: calc(0.45 + var(--level) * 0.55);
+  transform: scale(calc(1 + var(--level) * 0.25));
+  transition: opacity 0.4s, transform 0.12s linear;
+}
+.vorb[data-state="off"] .vorb-glow { opacity: 0.15; }
+
+/* thin orbit ring that only shows while Pip is thinking */
+.vorb-ring {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: conic-gradient(from 0deg, transparent 0 70%, rgba(214, 176, 255, 0.9) 85%, transparent 100%) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.vorb[data-state="thinking"] .vorb-ring { opacity: 1; animation: vorb-spin 1.4s linear infinite; }
+@keyframes vorb-spin { to { transform: rotate(1turn); } }

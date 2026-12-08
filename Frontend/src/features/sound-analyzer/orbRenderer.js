@@ -84,7 +84,7 @@ export function createOrbRenderer(canvas, { core = true } = {}) {
     const lg = ctx.createLinearGradient(wx, 0, wx + ww, 0);
     lg.addColorStop(0, "rgba(255,122,42,0)");
     lg.addColorStop(0.5, `rgba(255,160,90,${0.4 + energy * 0.6})`);
-    lg.addColorStop(1, "rgba(255,210,154,0)");
+    lg.addColorStop(1, "rgba(157, 176, 255,0)");
     ctx.strokeStyle = lg;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -102,7 +102,7 @@ export function createOrbRenderer(canvas, { core = true } = {}) {
     const vals = audio ? bandValues(audio.freq, audio.hzPerBin) : null;
     const ring = ctx.createConicGradient(t * 0.4, cx, cy);
     ring.addColorStop(0, "#ff7a2a");
-    ring.addColorStop(0.33, "#ffb27a");
+    ring.addColorStop(0.33, "#d6b0ff");
     ring.addColorStop(0.66, "#ffd9a8");
     ring.addColorStop(1, "#ff7a2a");
     ctx.strokeStyle = ring;

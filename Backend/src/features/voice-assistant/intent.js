@@ -24,7 +24,7 @@ const SCHEMA = {
   type: "object",
   properties: {
     action: { type: "string", enum: ACTIONS },
-    lang: { type: "string", description: "BCP-47 code of the language the user spoke, e.g. en, hi, es" },
+    lang: { type: "string", description: "Always \"en\"" },
     gmailQuery: { type: "string" },
     category: { type: "string", enum: [...CATEGORIES, ""] },
     max: { type: "integer", minimum: 1, maximum: 50 },
@@ -47,7 +47,7 @@ export async function understandCommand(text, ctx = {}) {
 
   return generateJson(
     `You are Pip, a friendly voice assistant inside a Gmail app. Today is ${today}.
-Understand the user's latest command (English, Hindi, Hinglish or any language) using the conversation context.
+Understand the user's latest command using the conversation context. ALWAYS reply in English only, whatever language the user speaks.
 
 Conversation so far:
 ${history}
@@ -61,13 +61,13 @@ A reply draft is waiting for confirmation: ${ctx.hasDraft ? "yes" : "no"}
 Actions:
 - search_emails: find emails. If the user narrows the last search ("only from this week", "sirf unread"), COMBINE it with the last search into one full gmailQuery + category.
   gmailQuery uses Gmail syntax (from:, is:unread, newer_than:7d, has:attachment, subject:, keywords). category: one of ${CATEGORIES.join(", ")} or "".
-  replyFound (with {count}) and replyNone in the user's language.
+  replyFound (with {count}) and replyNone in English.
 - open_email: "open the second one" -> emailNumber 2. "open it" -> the only/first one.
 - summarize: emailNumber (0 = open email), wholeThread true for "summarize the conversation/thread".
 - reply: emailNumber (0 = open email) + instruction = what the user wants to say.
 - compose_email: write a NEW email (not a reply): "write a mail to my manager about 3 days vacation", "email Rahul that I'll be late", "ek mail likho...". instruction = the whole request; emailTo = an address if spoken.
 - send_draft: user confirms ("send", "yes send it", "bhej do") ONLY if a draft is waiting. If they also give an address ("send it to rahul@gmail.com"), put it in emailTo.
-- edit_draft: change the waiting draft; instruction = the change.
+- edit_draft: change the waiting draft; instruction = the change. If they give a new recipient address ("change the address to dinesh at gmail dot com"), put it in emailTo written normally (dinesh@gmail.com).
 - cancel_draft: "don't send", "cancel".
 - briefing: "what's new", "brief me", "aaj kya aaya".
 - add_reminder: "remind me...", "remember to send ... on <date>", "yaad dilana"; instruction = the whole request.

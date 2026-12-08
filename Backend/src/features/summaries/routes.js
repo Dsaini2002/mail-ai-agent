@@ -8,14 +8,14 @@ router.use(requireAuth);
 
 router.post("/email/:id", async (req, res, next) => {
   try {
-    res.json(await summarizeEmail(gmailForSession(req), req.params.id, req.body?.lang || "en"));
+    res.json(await summarizeEmail(gmailForSession(req), req.params.id, "en"));
   } catch (err) {
     next(err);
   }
 });
 router.post("/thread/:threadId", async (req, res, next) => {
   try {
-    res.json(await summarizeThread(gmailForSession(req), req.params.threadId, req.body?.lang || "en"));
+    res.json(await summarizeThread(gmailForSession(req), req.params.threadId, "en"));
   } catch (err) {
     next(err);
   }

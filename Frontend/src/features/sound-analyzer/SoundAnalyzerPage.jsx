@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createVoiceDetector } from "./voiceDetector.js";
-import { createOrbRenderer } from "./orbRenderer.js";
-import Robot from "./Robot.jsx";
+import VoiceOrb from "../voice-orb/VoiceOrb.jsx";
 import "./soundAnalyzer.css";
 
-// Feed voice level + 5 frequency bands into the robot's CSS variables
+// Feed voice level + 5 frequency bands into the orb's CSS variables
 const MOUTH_BANDS = [[150, 300], [300, 600], [600, 1200], [1200, 2400], [2400, 4500]];
 function driveRobot(el, audio) {
   if (!audio) return;
@@ -19,7 +18,6 @@ function driveRobot(el, audio) {
 }
 
 export default function SoundAnalyzerPage() {
-  const canvasRef = useRef(null);
   const detectorRef = useRef(null);
   const robotRef = useRef(null);
   const [on, setOn] = useState(false);
@@ -28,15 +26,11 @@ export default function SoundAnalyzerPage() {
   const [sensitivity, setSensitivity] = useState("medium");
   const [error, setError] = useState("");
 
-  // Render loop runs always (idle orb breathes even when the mic is off)
+  // Loop runs always: reads the mic and drives the orb
   useEffect(() => {
-    const renderer = createOrbRenderer(canvasRef.current, { core: false });
-    const onResize = () => renderer.resize();
-    window.addEventListener("resize", onResize);
     let raf, frame = 0, lastSpeaking = false;
     const loop = () => {
       const audio = detectorRef.current?.read() || null;
-      renderer.draw(audio);
       if (robotRef.current) driveRobot(robotRef.current, audio);
       if (audio && audio.speaking !== lastSpeaking) setSpeaking((lastSpeaking = audio.speaking));
       if (audio && ++frame % 15 === 0) setNoise(audio.noise);
@@ -45,7 +39,6 @@ export default function SoundAnalyzerPage() {
     loop();
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", onResize);
       detectorRef.current?.stop();
       detectorRef.current = null;
     };
@@ -78,8 +71,7 @@ export default function SoundAnalyzerPage() {
 
   return (
     <main className="sa">
-      <canvas ref={canvasRef} className="sa-canvas" />
-      <Robot ref={robotRef} state={!on ? "off" : speaking ? "voice" : "idle"} />
+      <div className="sa-orb"><VoiceOrb ref={robotRef} state={!on ? "off" : speaking ? "voice" : "idle"} /></div>
 
       <div className={`sa-status ${speaking ? "is-voice" : ""} ${on ? "is-on" : ""}`}>
         <span className="sa-dot" />

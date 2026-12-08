@@ -47,7 +47,7 @@ export default function App() {
 
   if (!status) return null;
   if (status.error) return <p className="setup-offline">Waiting for the backend… Start it with <code>npm run dev</code> in the Backend folder. This page will connect automatically.</p>;
-  if (!status.done) return <Setup status={status} onDone={setStatus} />;
+  if (!status.done || !status.groqAsked) return <Setup status={status} onDone={setStatus} />;
 
   return <MainApp />;
 }

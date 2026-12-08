@@ -11,6 +11,7 @@ export async function readResponse(res) {
       (res.status >= 502 || res.status === 500 && !text ? "Can't reach the backend right now. Is it running? Try again in a moment." : `Request failed (${res.status})`);
     const err = new Error(msg);
     err.status = res.status;
+    if (data?.code) err.code = data.code;
     throw err;
   }
   return data;

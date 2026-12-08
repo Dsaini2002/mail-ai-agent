@@ -6,7 +6,7 @@ import "./nav.css";
 export default function Nav({ user }) {
   return (
     <nav className="nav">
-      <NavLink to="/" end className="nav-brand">✉️ AI Mail Agent</NavLink>
+      <NavLink to="/" end className="nav-brand">AI Mail Agent</NavLink>
       <div className="nav-links">
         {features.filter((f) => f.nav).map((f) => (
           <NavLink key={f.path} to={f.path}>{f.name}</NavLink>

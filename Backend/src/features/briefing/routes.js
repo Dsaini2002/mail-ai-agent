@@ -11,7 +11,7 @@ router.get("/", async (req, res, next) => {
   try {
     res.json(await buildBriefing(gmailForSession(req), req.session.user.email, {
       hour: Number(req.query.hour ?? 9),
-      lang: String(req.query.lang || "en").slice(0, 10),
+      lang: "en", // English only
     }));
   } catch (err) {
     next(err);

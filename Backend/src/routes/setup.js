@@ -15,7 +15,7 @@ router.post("/", async (req, res, next) => {
     if (status().done && !isLocal(req)) {
       return res.status(403).json({ error: "Setup is already complete" });
     }
-    const { googleClientId, googleClientSecret, geminiApiKey } = req.body || {};
+    const { googleClientId, googleClientSecret, geminiApiKey, groqApiKey, groqSkipped } = req.body || {};
 
     if (googleClientId && !/\.apps\.googleusercontent\.com$/.test(googleClientId.trim())) {
       return res.status(400).json({ error: "Client ID should end with .apps.googleusercontent.com" });
@@ -30,7 +30,14 @@ router.post("/", async (req, res, next) => {
       }
     }
 
-    save({ googleClientId, googleClientSecret, geminiApiKey });
+    if (groqApiKey) {
+      const ok = await fetch("https://api.groq.com/openai/v1/models", { headers: { Authorization: `Bearer ${groqApiKey.trim()}` } })
+        .then((r) => r.ok)
+        .catch(() => false);
+      if (!ok) return res.status(400).json({ error: "Groq API key is not valid (it should start with gsk_)" });
+    }
+
+    save({ googleClientId, googleClientSecret, geminiApiKey, groqApiKey, groqSkipped: groqSkipped === true });
     resetGemini();
     res.json(status());
   } catch (err) {

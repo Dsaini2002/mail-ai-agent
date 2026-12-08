@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import SignInPrompt from "../../components/SignInPrompt.jsx";
-import Robot from "../sound-analyzer/Robot.jsx";
+import VoiceOrb from "../voice-orb/VoiceOrb.jsx";
 import EmailReader from "../email-reader/EmailReader.jsx";
 import { senderName, shortDate } from "../../components/useRecentEmails.js";
 import { playWithMouth } from "../voice-assistant/pipVoice.js";
@@ -49,7 +49,7 @@ export default function BriefingPage({ user }) {
   return (
     <main className="brief">
       <section className="brief-hero">
-        <div className="brief-pip"><Robot ref={robotRef} state={state === "speaking" ? "voice" : state === "loading" ? "thinking" : "idle"} /></div>
+        <div className="brief-pip"><VoiceOrb ref={robotRef} state={state === "speaking" ? "voice" : state === "loading" ? "thinking" : "idle"} /></div>
         <div className="brief-copy">
           <h1>Your daily briefing</h1>
           <p>One tap and Pip tells you what arrived in the last 24 hours and what really matters.</p>

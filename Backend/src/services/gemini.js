@@ -17,14 +17,39 @@ const TTS_MODEL = process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-tts";
 const TTS_VOICE = process.env.GEMINI_TTS_VOICE || "Kore";
 const TEXT_MODEL = process.env.GEMINI_TEXT_MODEL || "gemini-3.5-flash-lite";
 
-// Ask Gemini for JSON that matches a JSON schema
+// Ask Gemini for JSON that matches a JSON schema.
+// Gemini is sometimes busy ("503 high demand"): retry quickly, then try backup models,
+// and if all are busy give a friendly message instead of the raw error.
+const TEXT_MODELS = (process.env.GEMINI_TEXT_MODELS || `${TEXT_MODEL},gemini-2.5-flash-lite,gemini-2.5-flash`)
+  .split(",").map((m) => m.trim()).filter((m, i, a) => m && a.indexOf(m) === i);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const isBusy = (err) => /\b(503|500|502|504|UNAVAILABLE|overloaded|high demand|INTERNAL|DEADLINE|ECONNRESET|ETIMEDOUT|fetch failed)\b/i.test(`${err?.status} ${err?.message}`);
+const isMissingModel = (err) => /\b(404|NOT_FOUND)\b|not found for API version|is not supported/i.test(`${err?.status} ${err?.message}`);
+const isRateLimit = (err) => /\b(429|RESOURCE_EXHAUSTED)\b/i.test(`${err?.status} ${err?.message}`);
+
 export async function generateJson(prompt, schema) {
-  const response = await ai().models.generateContent({
-    model: TEXT_MODEL,
-    contents: prompt,
-    config: { responseMimeType: "application/json", responseJsonSchema: schema },
-  });
-  return JSON.parse(response.text);
+  let lastErr;
+  for (const model of TEXT_MODELS) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await ai().models.generateContent({
+          model,
+          contents: prompt,
+          config: { responseMimeType: "application/json", responseJsonSchema: schema },
+        });
+        return JSON.parse(response.text);
+      } catch (err) {
+        lastErr = err;
+        if (isBusy(err) && attempt === 0) { await sleep(700 + Math.random() * 500); continue; } // one quick retry
+        if (isBusy(err) || isMissingModel(err) || isRateLimit(err)) break; // try the next model
+        throw err; // a real problem (bad key, bad request): show it
+      }
+    }
+  }
+  if (isRateLimit(lastErr)) {
+    throw Object.assign(new Error("Gemini's free limit is used up for now. Please try again in a minute."), { status: 429, code: "ai_quota" });
+  }
+  throw Object.assign(new Error("Gemini is very busy right now. Please say that again in a few seconds."), { status: 503, code: "ai_busy" });
 }
 
 // Speech -> Text

@@ -30,7 +30,7 @@ export function attachLiveTranscribe(server) {
         model: MODEL,
         config: {
           responseModalities: [Modality.TEXT],
-          inputAudioTranscription: { languageCodes: [] }, // auto-detect language (English, Hindi, ...)
+          inputAudioTranscription: { languageCodes: ["en-US", "en-IN", "en-GB"] }, // English only (US, Indian and UK accents)
         },
         callbacks: {
           onmessage: (msg) => {

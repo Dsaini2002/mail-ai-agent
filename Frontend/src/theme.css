@@ -1,9 +1,9 @@
 /* ==========================================================
-   AI Mail Agent theme: matte black, glass panels, orange light
+   AI Mail Agent theme: deep black, hairlines, violet light
    Loaded last, so it restyles every page without touching each file.
    ========================================================== */
 :root {
-  --bg: #0a0a0b;
+  --bg: #08080a;
   --bg-2: #0f0f11;
   --panel: #141416;
   --panel-2: #1a1a1d;
@@ -12,10 +12,10 @@
   --text: #f2f2f3;
   --text-2: #cfcfd4;
   --muted: #8f8f98;
-  --accent: #ff8a3d;
-  --accent-soft: #ffb27a;
-  --accent-ink: #1a1006;
-  --accent-glow: rgba(255, 138, 61, 0.45);
+  --accent: #b36bff;
+  --accent-soft: #d6b0ff;
+  --accent-ink: #12061f;
+  --accent-glow: rgba(179, 107, 255, 0.45);
   --danger: #f87171;
   --ok: #4ade80;
   --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -27,13 +27,13 @@ html, body, #root { background: var(--bg); color: var(--text); }
 body {
   font-family: var(--font);
   background:
-    radial-gradient(900px 500px at 85% -10%, rgba(255, 138, 61, 0.08), transparent 60%),
-    radial-gradient(700px 500px at -10% 110%, rgba(255, 138, 61, 0.05), transparent 60%),
+    radial-gradient(900px 500px at 85% -10%, rgba(179, 107, 255, 0.08), transparent 60%),
+    radial-gradient(700px 500px at -10% 110%, rgba(179, 107, 255, 0.05), transparent 60%),
     var(--bg);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
-::selection { background: rgba(255, 138, 61, 0.35); }
+::selection { background: rgba(179, 107, 255, 0.35); }
 * { scrollbar-color: #2a2a2e transparent; }
 a { color: var(--accent-soft); }
 
@@ -48,10 +48,10 @@ a { color: var(--accent-soft); }
 .nav a:hover { color: var(--text); }
 .nav-brand { color: var(--text) !important; letter-spacing: 0.02em; }
 .nav-links a { white-space: nowrap; }
-.nav-links a.active { background: rgba(255, 138, 61, 0.12); color: var(--accent); }
+.nav-links a.active { background: rgba(255, 255, 255, 0.06); color: var(--text); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .nav button { border-color: var(--line-2); background: transparent; color: var(--text-2); }
 .nav button:hover { border-color: var(--accent); color: var(--text); }
-.nav button.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.nav button.primary { border-color: #f2f2f3; background: #f2f2f3; color: #0a0a0b; font-weight: 600; }
 
 /* ---------- pages ---------- */
 .page { color: var(--text); font-family: var(--font); }
@@ -78,15 +78,15 @@ a { color: var(--accent-soft); }
 }
 .input { background: rgba(255, 255, 255, 0.03); border-color: var(--line-2); color: var(--text); }
 .input::placeholder { color: #6b6b74; }
-.input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(255, 138, 61, 0.15); }
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(179, 107, 255, 0.15); }
 .badge { background: rgba(255, 255, 255, 0.07); color: var(--text-2); }
 .badge.red { background: rgba(248, 113, 113, 0.14); color: #fca5a5; }
 .badge.amber { background: rgba(251, 191, 36, 0.14); color: #fcd34d; }
 .badge.green { background: rgba(74, 222, 128, 0.12); color: #86efac; }
-.badge.blue { background: rgba(255, 138, 61, 0.14); color: var(--accent-soft); }
-.badge.violet { background: rgba(255, 178, 122, 0.12); color: #ffcfa8; }
+.badge.blue { background: rgba(179, 107, 255, 0.14); color: var(--accent-soft); }
+.badge.violet { background: rgba(214, 176, 255, 0.12); color: #e9d6ff; }
 .mail-row { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border-color: var(--line); color: var(--text-2); border-radius: 16px; }
-.mail-row:hover { background: #1d1d20; border-color: rgba(255, 138, 61, 0.45); }
+.mail-row:hover { background: #1d1d20; border-color: rgba(179, 107, 255, 0.45); }
 .mail-row .from, .mail-row .subject { color: var(--text); }
 .mail-row .snippet { color: var(--muted); }
 .toggle { background: #2a2a2e; }
@@ -97,8 +97,8 @@ a { color: var(--accent-soft); }
 
 /* All features page */
 .hub-card { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border-color: var(--line); color: var(--text); border-radius: 20px; }
-.hub-card::before { background: radial-gradient(400px 160px at 0% 0%, rgba(255, 138, 61, 0.14), transparent 60%); }
-.hub-card:hover { border-color: rgba(255, 138, 61, 0.55); box-shadow: 0 0 30px rgba(255, 138, 61, 0.12), 0 18px 40px rgba(0, 0, 0, 0.45); }
+.hub-card::before { background: radial-gradient(400px 160px at 0% 0%, rgba(179, 107, 255, 0.14), transparent 60%); }
+.hub-card:hover { border-color: rgba(179, 107, 255, 0.55); box-shadow: 0 0 30px rgba(179, 107, 255, 0.12), 0 18px 40px rgba(0, 0, 0, 0.45); }
 .hub-card b { font-weight: 500; font-size: 17px; }
 .hub-card span:not(.hub-icon) { color: var(--muted); }
 .hub-card em { color: var(--accent); }
@@ -110,36 +110,36 @@ a { color: var(--accent-soft); }
 .cal-day:hover { background: rgba(255, 255, 255, 0.05); }
 .cal-day.out { color: #45454c; }
 .cal-day.today span:first-child { background: var(--accent); color: var(--accent-ink); }
-.cal-day.sel { background: rgba(255, 138, 61, 0.14); }
+.cal-day.sel { background: rgba(179, 107, 255, 0.14); }
 .cal-dots i { background: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
-.cal-dots i.mail { background: #ffd29a; }
+.cal-dots i.mail { background: #9db0ff; }
 .cal-dots i.done { background: #45454c; box-shadow: none; }
-.cal-ok { background: rgba(255, 138, 61, 0.1); color: var(--accent-soft); border: 1px solid rgba(255, 138, 61, 0.25); }
+.cal-ok { background: rgba(179, 107, 255, 0.1); color: var(--accent-soft); border: 1px solid rgba(179, 107, 255, 0.25); }
 
 /* Briefing */
 .brief { background: var(--bg); }
-.brief-hero { color: var(--text); background: radial-gradient(600px 260px at 50% 100%, rgba(255, 138, 61, 0.12), transparent 70%); }
+.brief-hero { color: var(--text); background: radial-gradient(600px 260px at 50% 100%, rgba(179, 107, 255, 0.12), transparent 70%); }
 .brief-copy h1 { font-weight: 400; letter-spacing: -0.025em; font-size: 38px; }
 .brief-copy p, .brief-auto { color: var(--muted); }
-.brief-play { background: var(--accent-soft); color: var(--accent-ink); box-shadow: 0 0 30px rgba(255, 138, 61, 0.35); }
+.brief-play { background: #f2f2f3; color: #0a0a0b; box-shadow: 0 0 40px rgba(179, 107, 255, 0.3); }
 .brief-speech { color: var(--text); font-weight: 300; font-size: 20px; }
 
 /* Memory page */
 .mem-form input { background: rgba(255, 255, 255, 0.03); border-color: var(--line-2); color: var(--text); }
-.mem-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(255, 138, 61, 0.15); }
+.mem-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(179, 107, 255, 0.15); }
 .mem-mic { background: rgba(255, 255, 255, 0.03); border-color: var(--line-2); color: var(--text); }
 .mem-mic.on { background: var(--accent); border-color: var(--accent); }
 .mem-list li { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border-color: var(--line); border-radius: 16px; }
 .mem-said { color: var(--muted); }
 .t-hide_category { background: rgba(248, 113, 113, 0.14); color: #fca5a5; }
 .t-hide_sender { background: rgba(251, 191, 36, 0.14); color: #fcd34d; }
-.t-preference { background: rgba(255, 138, 61, 0.14); color: var(--accent-soft); }
+.t-preference { background: rgba(179, 107, 255, 0.14); color: var(--accent-soft); }
 .mem-json summary { color: var(--muted); }
 .mem-json pre { background: #0d0d0f; color: var(--text-2); border: 1px solid var(--line); }
 
 /* Attachments */
 .att { border-color: var(--line); color: var(--text); background: linear-gradient(180deg, var(--panel-2), var(--panel)); border-radius: 18px; }
-.att:hover { border-color: var(--accent); box-shadow: 0 0 24px rgba(255, 138, 61, 0.15); }
+.att:hover { border-color: var(--accent); box-shadow: 0 0 24px rgba(179, 107, 255, 0.15); }
 
 /* Opened email (shell is dark, the email itself keeps its own light design) */
 .email-view { color: var(--text); }
@@ -152,7 +152,7 @@ a { color: var(--accent-soft); }
 .ev-actions a.btn { color: var(--text-2); }
 
 /* Setup page */
-.setup { --ink: #f2f2f3; --muted: #8f8f98; --line: rgba(255, 255, 255, 0.08); --accent: #ff8a3d; --ok: #4ade80; font-family: var(--font); color: var(--text); }
+.setup { --ink: #f2f2f3; --muted: #8f8f98; --line: rgba(255, 255, 255, 0.08); --accent: #b36bff; --ok: #4ade80; font-family: var(--font); color: var(--text); }
 .setup h1 { font-weight: 400; font-size: 34px; }
 .step { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border-color: var(--line); border-radius: 18px; }
 .step.is-done { background: rgba(74, 222, 128, 0.05); }
@@ -185,3 +185,14 @@ body, button, input, textarea, select { font-family: var(--font); }
 .va-bubble { font-family: var(--font); font-size: 16.5px; line-height: 1.6; letter-spacing: -0.005em; }
 .va-bubble.from-pip::before, .mc-label, .va-list-title span { font-family: var(--font); letter-spacing: 0.16em; }
 .btn, .va-type button, .mc-open, .sa-start span, .brief-play { letter-spacing: 0.01em; }
+
+/* ---------- premium details ---------- */
+.nav { background: rgba(8, 8, 10, 0.72); }
+.nav-brand::before {
+  content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff4fd8, #b36bff 55%, #4f6bff);
+  box-shadow: 0 0 12px rgba(179, 107, 255, 0.7); vertical-align: 0;
+}
+.nav-links a { letter-spacing: 0.01em; transition: color 0.2s, background 0.2s; }
+.btn.primary { border-color: #f2f2f3; background: #f2f2f3; color: #0a0a0b; }
+.btn.primary:hover { background: #fff; }

@@ -3,14 +3,14 @@ import { generateJson } from "../../services/gemini.js";
 const SCHEMA = {
   type: "object",
   properties: {
-    title: { type: "string", description: "Short reminder title, in the user's language" },
+    title: { type: "string", description: "Short reminder title, in English" },
     localDateTime: { type: "string", description: "YYYY-MM-DDTHH:mm in the user's local time" },
     allDay: { type: "boolean", description: "true if the user gave only a date" },
     note: { type: "string" },
     hasEmail: { type: "boolean", description: "true if the user wants to send an email/message to someone then" },
     emailTo: { type: "string", description: "Recipient email address if given, else empty" },
     emailInstruction: { type: "string", description: "What the email should say, else empty" },
-    confirmation: { type: "string", description: "Short spoken confirmation in the user's language, e.g. 'Okay, I'll remind you on Monday, 10 December at 9 AM.'" },
+    confirmation: { type: "string", description: "Short spoken confirmation in English, e.g. 'Okay, I'll remind you on Monday, 10 December at 9 AM.'" },
   },
   required: ["title", "localDateTime", "allDay", "note", "hasEmail", "emailTo", "emailInstruction", "confirmation"],
 };
@@ -32,7 +32,7 @@ export function zonedToDate(local, timeZone) {
 export async function parseReminder(text, timeZone = "UTC") {
   const now = new Intl.DateTimeFormat("en-CA", { timeZone, dateStyle: "full", timeStyle: "short" }).format(new Date());
   const out = await generateJson(
-    `Create a reminder from what the user said (English, Hindi or Hinglish).
+    `Create a reminder from what the user said. Write everything in English.
 Now it is: ${now} (time zone ${timeZone}).
 If no time is given, use 09:00 and set allDay true. "tomorrow", "next Monday", "kal", "parso" etc. are relative to now.
 If they want to send a message/email to someone at that time, set hasEmail and fill emailTo (only a real address if spoken) and emailInstruction.

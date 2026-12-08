@@ -22,7 +22,7 @@ function CopyBox({ value }) {
 }
 
 export default function Setup({ status, onDone }) {
-  const [form, setForm] = useState({ geminiApiKey: "", googleClientId: "", googleClientSecret: "" });
+  const [form, setForm] = useState({ geminiApiKey: "", googleClientId: "", googleClientSecret: "", groqApiKey: "" });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -32,7 +32,9 @@ export default function Setup({ status, onDone }) {
     setError("");
     setSaving(true);
     try {
-      onDone(await saveSetup(form));
+      // Groq is optional: an empty Groq box on the last step means "skip"
+      const onlyVoiceLeft = status.done && !status.groq;
+      onDone(await saveSetup({ ...form, ...(onlyVoiceLeft && !form.groqApiKey.trim() ? { groqSkipped: true } : {}) }));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -43,11 +45,12 @@ export default function Setup({ status, onDone }) {
   return (
     <main className="setup">
       <header>
-        <h1>First-time setup</h1>
+        <h1>{status.done ? "One more step: Pip's voice" : "First-time setup"}</h1>
         <p>Add your keys once. They're saved on your server, never in the browser.</p>
       </header>
 
       <form onSubmit={submit}>
+        {!status.done && <>
         <section className={`step ${status.gemini ? "is-done" : ""}`}>
           <h2><span className="num">1</span> Gemini API key</h2>
           {status.gemini ? (
@@ -94,8 +97,26 @@ export default function Setup({ status, onDone }) {
           )}
         </section>
 
+
+        </>}
+
+        {!status.groq && (
+          <section className="step">
+            <h2><span className="num">{status.done ? 1 : 3}</span> Pip's voice (Groq) <em className="optional">optional</em></h2>
+            <p className="step-note">Pip thinks with Gemini and speaks with Groq: a fast, natural English voice. Without it, Pip uses Gemini's voice (small free daily limit).</p>
+            <ol>
+              <li>Sign up free at <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">console.groq.com</a> and click <b>Create API Key</b> (it starts with <code>gsk_</code>).</li>
+              <li>Open the <a href="https://console.groq.com/playground?model=canopylabs/orpheus-v1-english" target="_blank" rel="noreferrer">Groq Playground</a>, choose <b>Orpheus English</b>, and accept its terms once.</li>
+            </ol>
+            <label>
+              Groq API key
+              <input type="password" value={form.groqApiKey} onChange={set("groqApiKey")} placeholder="gsk_..." autoComplete="off" />
+            </label>
+          </section>
+        )}
+
         {error && <p className="error">{error}</p>}
-        <button className="save" disabled={saving}>{saving ? "Checking…" : "Save and continue"}</button>
+        <button className="save" disabled={saving}>{saving ? "Checking…" : status.done && !form.groqApiKey.trim() ? "Skip, use Gemini's voice" : "Save and continue"}</button>
       </form>
     </main>
   );

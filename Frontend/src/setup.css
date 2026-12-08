@@ -68,3 +68,6 @@
 .save:disabled { opacity: 0.6; cursor: wait; }
 
 .setup-offline { font: 15px system-ui, sans-serif; padding: 40px 20px; text-align: center; color: #6b6b76; }
+
+.optional { margin-left: 6px; padding: 2px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-size: 11px; font-style: normal; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #a3a3ab; }
+.step-note { margin: 0 0 12px; color: #a3a3ab; font-size: 14px; }

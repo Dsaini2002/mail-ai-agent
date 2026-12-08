@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { startLiveTranscription } from "../../liveTranscribe.js";
-import Robot from "../sound-analyzer/Robot.jsx";
+import VoiceOrb from "../voice-orb/VoiceOrb.jsx";
+import MailDeck from "../mail-deck/MailDeck.jsx";
 import EmailReader from "../email-reader/EmailReader.jsx";
 import SummaryCard from "../summaries/SummaryCard.jsx";
 import SignInPrompt from "../../components/SignInPrompt.jsx";
@@ -13,7 +14,6 @@ import { sendCommand } from "./api.js";
 import { getStartBriefing } from "./startBriefing.js";
 import { startHandsFree } from "./handsFree.js";
 import "./voiceAssistant.css";
-import "./mailCards.css";
 
 const SILENCE_MS = 1300;
 
@@ -249,7 +249,17 @@ export default function VoiceAssistantPage({ user }) {
     setError("");
     const ctx = ctxRef.current;
     try {
-      const res = await sendCommand(text, { history: ctx.history, lastEmails: ctx.lastEmails, openEmail: ctx.openEmail, lastSearch: ctx.lastSearch, draft });
+      const context = () => ({ history: ctx.history, lastEmails: ctx.lastEmails, openEmail: ctx.openEmail, lastSearch: ctx.lastSearch, draft });
+      let res;
+      try {
+        res = await sendCommand(text, context());
+      } catch (err) {
+        if (err.code !== "ai_busy") throw err;
+        // Gemini was busy: tell the user and quietly try once more
+        setReply("Gemini is busy for a moment, trying again…");
+        await new Promise((r) => setTimeout(r, 2500));
+        res = await sendCommand(text, context());
+      }
       ctx.history = [...ctx.history, { role: "user", text }, { role: "pip", text: res.reply }].slice(-12);
       setReply(res.reply);
 
@@ -275,7 +285,8 @@ export default function VoiceAssistantPage({ user }) {
       if (res.speak !== false) await say(res.reply);
       if (res.navigate) navigate(res.navigate);
     } catch (err) {
-      setError(err.message);
+      if (err.code === "ai_busy" || err.code === "ai_quota") setReply(err.message); // Pip says it, not a red error
+      else setError(err.message);
     }
     setPhase("ready");
     busyRef.current = false;
@@ -385,26 +396,37 @@ export default function VoiceAssistantPage({ user }) {
     muted: "Pip is muted. Tap Pip to unmute",
     off: "Mic is off",
   }[hfState];
+  const step = phase === "thinking" ? "think" : phase === "speaking" ? "speak" : robotState === "off" ? "" : "listen";
+  const orbTag = { listen: robotState === "voice" ? "Hearing you" : "Listening", think: "Thinking", speak: "Speaking" }[step] || (hfState === "muted" ? "Muted" : "Mic off");
   const label = phase === "ready" && handsFree ? hfLabel
     : { ready: "Tap Pip and talk. Pip remembers the conversation.", listening: "Listening… I'll answer when you stop talking", thinking: "Thinking…", speaking: "Tap Pip to stop talking" }[phase];
 
   return (
     <main className={`va ${openId ? "reading" : ""}`}>
       <section className="va-stage">
-        <button className={`va-pip ${phase}`} onClick={onRobotClick} aria-label={phase === "listening" ? "Stop and send" : "Talk to Pip"}>
-          <span className="va-halo" />
-          <Robot ref={robotRef} state={robotState} />
+        <button className={`va-pip ${phase}`} onClick={onRobotClick} aria-label={phase === "speaking" ? "Stop talking" : "Talk to Pip"}>
+          <VoiceOrb ref={robotRef} state={robotState} />
+          <span className="va-orb-tag">{orbTag}</span>
         </button>
+
+        <div className="va-copy">
+        <p className="va-kicker"><i className={`va-live-dot ${robotState}`} />AI Mail Agent <span>— {orbTag}</span></p>
+        {!openId && <h1 className="va-headline">Talk to<br /><span>your inbox.</span></h1>}
+        <ol className="va-steps" aria-label="What Pip is doing">
+          {[["listen", "Listen"], ["think", "Think"], ["speak", "Speak"]].map(([k, name], i) => (
+            <li key={k} className={step === k ? "on" : ""}><b>{String(i + 1).padStart(2, "0")}</b>{name}</li>
+          ))}
+        </ol>
 
         <div className="va-talk">
           {(heard || interim) && <p className="va-bubble from-you"><span>{heard}</span>{interim && <span className="interim"> {interim}</span>}</p>}
           {reply && (
             <div className="va-bubble from-pip">
               <span>{reply}</span>
-              <button className="va-replay" onClick={hearAgain} disabled={phase === "speaking" || phase === "thinking"} aria-label="Hear again">🔊 Hear again</button>
+              <button className="va-replay" onClick={hearAgain} disabled={phase === "speaking" || phase === "thinking"} aria-label="Hear again">Hear again</button>
             </div>
           )}
-          {voiceError && <p className="va-error">🔇 {voiceError}</p>}
+          {voiceError && <p className="va-error">{voiceError}</p>}
           {label && <p className="va-label">{label}</p>}
           {error && <p className="va-error">{error}</p>}
         </div>
@@ -418,8 +440,8 @@ export default function VoiceAssistantPage({ user }) {
         {draft && (
           <div className="va-card va-draft">
             <div className="va-card-head">✉️ {draft.compose ? "New email" : "Reply draft"}</div>
-            <input className="va-input" value={draft.to || ""} onChange={(e) => setDraft({ ...draft, to: e.target.value })} placeholder={draft.toName ? `To: ${draft.toName}'s email address` : "To: name@example.com"} />
-            <input className="va-input" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
+            <label className="va-field"><span>To</span><input className="va-input" type="email" value={draft.to || ""} onChange={(e) => setDraft({ ...draft, to: e.target.value })} placeholder={draft.toName ? `${draft.toName}'s address, e.g. name@gmail.com` : "name@gmail.com"} /></label>
+            <label className="va-field"><span>Subject</span><input className="va-input" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} /></label>
             <textarea className="va-input" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={7} />
             <div className="va-actions">
               <button className="va-primary" onClick={sendNow} disabled={sendState === "sending" || !/@/.test(draft.to || "")}>{sendState === "sending" ? "Sending…" : "Send"}</button>
@@ -434,7 +456,8 @@ export default function VoiceAssistantPage({ user }) {
 
         {summary && <div className="va-light"><SummaryCard summary={summary} /></div>}
         </div>}
-        {needsTap && <p className="va-tap">👆 Click anywhere once so your browser lets Pip use the mic and speak</p>}
+        {needsTap && <p className="va-tap">Click anywhere once so your browser lets Pip use the mic and speak</p>}
+        </div>
       </section>
 
       <section className="va-results">
@@ -442,8 +465,8 @@ export default function VoiceAssistantPage({ user }) {
         {draft && (
           <div className="va-card va-draft">
             <div className="va-card-head">✉️ {draft.compose ? "New email" : "Reply draft"}</div>
-            <input className="va-input" value={draft.to || ""} onChange={(e) => setDraft({ ...draft, to: e.target.value })} placeholder={draft.toName ? `To: ${draft.toName}'s email address` : "To: name@example.com"} />
-            <input className="va-input" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
+            <label className="va-field"><span>To</span><input className="va-input" type="email" value={draft.to || ""} onChange={(e) => setDraft({ ...draft, to: e.target.value })} placeholder={draft.toName ? `${draft.toName}'s address, e.g. name@gmail.com` : "name@gmail.com"} /></label>
+            <label className="va-field"><span>Subject</span><input className="va-input" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} /></label>
             <textarea className="va-input" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={7} />
             <div className="va-actions">
               <button className="va-primary" onClick={sendNow} disabled={sendState === "sending" || !/@/.test(draft.to || "")}>{sendState === "sending" ? "Sending…" : "Send"}</button>
@@ -479,33 +502,13 @@ export default function VoiceAssistantPage({ user }) {
 
         {openId && <EmailReader id={openId} onClose={() => { setOpenId(null); ctxRef.current.openEmail = null; }} />}
         {emails && (
-          <>
-            <h2 className="va-list-title">
-              <span>{emails.length ? listLabel : "No results"}</span>
-              {emails.length ? `${emails.length} email${emails.length > 1 ? "s" : ""}` : "No emails found"}
-            </h2>
-            <ol className="mail-flow">
-              {emails.map((m, i) => (
-                <li key={m.id} className={`mail-flow-item ${i % 2 ? "right" : "left"}`} style={{ animationDelay: `${i * 70}ms` }}>
-                  {i > 0 && <i className="mail-link" aria-hidden="true"><b /></i>}
-                  <button
-                    className={`mail-card ${m.unread ? "unread" : ""} ${m.verdict ? "risk" : ""}`}
-                    onClick={() => { setOpenId(m.id); ctxRef.current.openEmail = ctxRef.current.lastEmails[i]; }}
-                  >
-                    <span className="mc-label">
-                      {String(i + 1).padStart(2, "0")} · {m.verdict ? "Suspicious" : m.category || (m.unread ? "New" : "Email")}
-                      {m.unread && <i className="mc-dot" />}
-                    </span>
-                    <span className="mc-title">{m.subject || "(no subject)"}</span>
-                    <span className="mc-rule" />
-                    <span className="mc-from">{senderName(m.from)} <em>{shortDate(m.date)}</em></span>
-                    <span className="mc-snippet">{m.verdict ? `⚠️ ${m.verdict.reason}` : m.short || m.snippet}</span>
-                    <span className="mc-open">Open <span aria-hidden="true">→</span></span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </>
+          <MailDeck
+            emails={emails}
+            label={listLabel}
+            focusId={openId}
+            keys={!openId}
+            onOpen={(m) => { setOpenId(m.id); ctxRef.current.openEmail = ctxRef.current.lastEmails.find((x) => x.id === m.id) || { id: m.id }; }}
+          />
         )}
       </section>
     </main>

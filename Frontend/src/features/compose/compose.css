@@ -1,5 +1,5 @@
 .compose { max-width: 820px; }
-.cp-step { font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #ff8a3d; }
+.cp-step { font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #b36bff; }
 
 .cp-ask, .cp-draft {
   display: grid; gap: 14px; padding: 24px 26px; margin-bottom: 18px;
@@ -9,7 +9,7 @@
   animation: cp-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes cp-in { from { opacity: 0; transform: translateY(10px); } }
-.cp-ask:focus-within { border-color: rgba(255, 138, 61, 0.45); }
+.cp-ask:focus-within { border-color: rgba(179, 107, 255, 0.45); }
 
 .cp-ask-row { display: flex; gap: 10px; align-items: flex-start; }
 .cp-ask-input {
@@ -22,11 +22,11 @@
   padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03);
   color: #a3a3ab; font: 13px "Plus Jakarta Sans", sans-serif; cursor: pointer;
 }
-.cp-ideas button:hover { border-color: rgba(255, 138, 61, 0.5); color: #fff; }
+.cp-ideas button:hover { border-color: rgba(179, 107, 255, 0.5); color: #fff; }
 
 .cp-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .cp-to { position: relative; flex: 1; min-width: 240px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: rgba(255, 255, 255, 0.03); }
-.cp-to:focus-within { border-color: #ff8a3d; }
+.cp-to:focus-within { border-color: #b36bff; }
 .cp-to label, .cp-field label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8f8f98; }
 .cp-to input { flex: 1; padding: 11px 0; border: 0; background: none; outline: none; color: #f2f2f3; font: 15px "Plus Jakarta Sans", sans-serif; }
 .cp-contacts {
@@ -34,16 +34,16 @@
   border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; background: #18181b; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
 }
 .cp-contacts button { display: grid; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; background: none; color: #f2f2f3; text-align: left; font: 14px "Plus Jakarta Sans", sans-serif; cursor: pointer; }
-.cp-contacts button:hover { background: rgba(255, 138, 61, 0.12); }
+.cp-contacts button:hover { background: rgba(179, 107, 255, 0.12); }
 .cp-contacts span { font-size: 12px; color: #8f8f98; }
 
 .cp-tones { display: flex; padding: 3px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px; background: rgba(255, 255, 255, 0.03); }
 .cp-tones button { padding: 7px 14px; border: 0; border-radius: 999px; background: none; color: #a3a3ab; font: 500 13px "Plus Jakarta Sans", sans-serif; cursor: pointer; }
-.cp-tones button.on { background: rgba(255, 138, 61, 0.18); color: #ffcfa8; }
+.cp-tones button.on { background: rgba(179, 107, 255, 0.18); color: #e9d6ff; }
 
 .cp-write, .cp-send {
-  justify-self: start; padding: 12px 22px; border: 0; border-radius: 12px; background: #ffb27a; color: #1a1006;
-  font: 600 15px "Plus Jakarta Sans", sans-serif; cursor: pointer; box-shadow: 0 0 26px rgba(255, 138, 61, 0.3); transition: transform 0.15s, background 0.15s;
+  justify-self: start; padding: 12px 22px; border: 0; border-radius: 12px; background: #d6b0ff; color: #12061f;
+  font: 600 15px "Plus Jakarta Sans", sans-serif; cursor: pointer; box-shadow: 0 0 26px rgba(179, 107, 255, 0.3); transition: transform 0.15s, background 0.15s;
 }
 .cp-write:hover, .cp-send:hover { background: #ffc493; transform: translateY(-1px); }
 .cp-write:disabled, .cp-send:disabled { opacity: 0.45; cursor: default; transform: none; box-shadow: none; }
@@ -58,13 +58,13 @@
   width: 100%; box-sizing: border-box; padding: 18px 20px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px;
   background: #0e0e10; color: #e8e8ea; font: 15.5px/1.7 "Plus Jakarta Sans", sans-serif; resize: vertical; outline: none;
 }
-.cp-body:focus { border-color: rgba(255, 138, 61, 0.5); }
+.cp-body:focus { border-color: rgba(179, 107, 255, 0.5); }
 .cp-tweaks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cp-tweaks button { padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.12); background: none; color: #cfcfd4; font: 13px "Plus Jakarta Sans", sans-serif; cursor: pointer; }
-.cp-tweaks button:hover { border-color: #ff8a3d; color: #fff; }
+.cp-tweaks button:hover { border-color: #b36bff; color: #fff; }
 .cp-tweaks form { flex: 1; min-width: 220px; }
 .cp-tweaks input { width: 100%; box-sizing: border-box; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); color: #f2f2f3; font: 13px "Plus Jakarta Sans", sans-serif; outline: none; }
-.cp-tweaks input:focus { border-color: #ff8a3d; }
+.cp-tweaks input:focus { border-color: #b36bff; }
 .cp-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .cp-actions .cp-send { justify-self: auto; }
 
