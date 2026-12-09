@@ -286,10 +286,4 @@ Choose a license (for example MIT) and add a `LICENSE` file, then update this li
 
 ---
 
-<div align="center">
 
-**Built by [Dinesh Saini](https://github.com/Dsaini2002)**
-
-If Pip made your inbox lighter, give the repo a ⭐
-
-</div>
