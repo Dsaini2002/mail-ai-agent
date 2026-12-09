@@ -68,11 +68,12 @@ It listens by itself, answers out loud, and **never sends anything without your 
 
 | Card stack | Email reader |
 |---|---|
-| <img src="docs/screenshots/cards.png" alt="Horizontal card stack"/> | <img src="docs/screenshots/reader.png" alt="Email reader"/> |
+<img src="./docs/screenshots/cards.png" alt="Horizontal card stack" width="48%">
+<img src="./docs/screenshots/reader.png" alt="Email reader" width="48%">
 
 | Compose |
 |---|
-| <img src="docs/screenshots/compose.png" alt="Compose page" width="60%"/> |
+| <img src="./docs/screenshots/compose.png" alt="Compose page" width="60%"> |
 
 </details>
 
