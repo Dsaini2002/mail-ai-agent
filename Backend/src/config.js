@@ -32,23 +32,23 @@ export const config = {
     return process.env.GOOGLE_REDIRECT_URI || `http://localhost:${PORT}/auth/google/callback`;
   },
   get geminiApiKey() { return saved.geminiApiKey || process.env.GEMINI_API_KEY || ""; },
-  get groqApiKey() { return saved.groqApiKey || process.env.GROQ_API_KEY || ""; },
-  get groqSkipped() { return Boolean(saved.groqSkipped); },
+  get elevenlabsApiKey() { return saved.elevenlabsApiKey || process.env.ELEVENLABS_API_KEY || ""; },
+  get voiceSkipped() { return Boolean(saved.voiceSkipped || saved.groqSkipped); }, // groqSkipped: older saves
   get frontendUrl() { return process.env.FRONTEND_URL || "/"; },
 };
 
 export function status() {
   const google = Boolean(config.googleClientId && config.googleClientSecret);
   const gemini = Boolean(config.geminiApiKey);
-  const groq = Boolean(config.groqApiKey);
-  // Groq (Pip's voice) is optional: the setup page asks once, and you can skip it
-  return { google, gemini, groq, groqAsked: groq || config.groqSkipped, done: google && gemini, redirectUri: config.googleRedirectUri };
+  const elevenlabs = Boolean(config.elevenlabsApiKey);
+  // Pip's voice (ElevenLabs) is optional: the setup page asks once, and you can skip it
+  return { google, gemini, elevenlabs, voiceAsked: elevenlabs || config.voiceSkipped, done: google && gemini, redirectUri: config.googleRedirectUri };
 }
 
 export function save(values) {
-  for (const key of ["googleClientId", "googleClientSecret", "geminiApiKey", "groqApiKey"]) {
+  for (const key of ["googleClientId", "googleClientSecret", "geminiApiKey", "elevenlabsApiKey"]) {
     if (typeof values[key] === "string" && values[key].trim()) saved[key] = values[key].trim();
   }
-  if (values.groqSkipped === true) saved.groqSkipped = true;
+  if (values.voiceSkipped === true) saved.voiceSkipped = true;
   write();
 }

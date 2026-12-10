@@ -22,7 +22,7 @@ function CopyBox({ value }) {
 }
 
 export default function Setup({ status, onDone }) {
-  const [form, setForm] = useState({ geminiApiKey: "", googleClientId: "", googleClientSecret: "", groqApiKey: "" });
+  const [form, setForm] = useState({ geminiApiKey: "", googleClientId: "", googleClientSecret: "", elevenlabsApiKey: "" });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -32,9 +32,9 @@ export default function Setup({ status, onDone }) {
     setError("");
     setSaving(true);
     try {
-      // Groq is optional: an empty Groq box on the last step means "skip"
-      const onlyVoiceLeft = status.done && !status.groq;
-      onDone(await saveSetup({ ...form, ...(onlyVoiceLeft && !form.groqApiKey.trim() ? { groqSkipped: true } : {}) }));
+      // The voice key is optional: an empty box on the last step means "skip"
+      const onlyVoiceLeft = status.done && !status.elevenlabs;
+      onDone(await saveSetup({ ...form, ...(onlyVoiceLeft && !form.elevenlabsApiKey.trim() ? { voiceSkipped: true } : {}) }));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -100,23 +100,23 @@ export default function Setup({ status, onDone }) {
 
         </>}
 
-        {!status.groq && (
+        {!status.elevenlabs && (
           <section className="step">
-            <h2><span className="num">{status.done ? 1 : 3}</span> Pip's voice (Groq) <em className="optional">optional</em></h2>
-            <p className="step-note">Pip thinks with Gemini and speaks with Groq: a fast, natural English voice. Without it, Pip uses Gemini's voice (small free daily limit).</p>
+            <h2><span className="num">{status.done ? 1 : 3}</span> Pip's voice (ElevenLabs) <em className="optional">optional</em></h2>
+            <p className="step-note">Pip thinks with Gemini and speaks with ElevenLabs: a fast, natural English voice. Without it, Pip uses Gemini's voice (small free daily limit).</p>
             <ol>
-              <li>Sign up free at <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">console.groq.com</a> and click <b>Create API Key</b> (it starts with <code>gsk_</code>).</li>
-              <li>Open the <a href="https://console.groq.com/playground?model=canopylabs/orpheus-v1-english" target="_blank" rel="noreferrer">Groq Playground</a>, choose <b>Orpheus English</b>, and accept its terms once.</li>
+              <li>Sign up at <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noreferrer">elevenlabs.io</a>, open <b>Developers → API Keys</b> and click <b>Create API Key</b> (it starts with <code>sk_</code>).</li>
+              <li>The free plan has a small monthly limit. If it runs out, Pip switches to Gemini's voice by itself.</li>
             </ol>
             <label>
-              Groq API key
-              <input type="password" value={form.groqApiKey} onChange={set("groqApiKey")} placeholder="gsk_..." autoComplete="off" />
+              ElevenLabs API key
+              <input type="password" value={form.elevenlabsApiKey} onChange={set("elevenlabsApiKey")} placeholder="sk_..." autoComplete="off" />
             </label>
           </section>
         )}
 
         {error && <p className="error">{error}</p>}
-        <button className="save" disabled={saving}>{saving ? "Checking…" : status.done && !form.groqApiKey.trim() ? "Skip, use Gemini's voice" : "Save and continue"}</button>
+        <button className="save" disabled={saving}>{saving ? "Checking…" : status.done && !form.elevenlabsApiKey.trim() ? "Skip, use Gemini's voice" : "Save and continue"}</button>
       </form>
     </main>
   );

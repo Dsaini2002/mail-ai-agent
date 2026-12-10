@@ -13,3 +13,6 @@ export async function getStartBriefing() {
   try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch {}
   return data;
 }
+
+// Memory changed (e.g. "don't show promotions"): fetch the list again next time
+export const clearStartBriefing = () => { try { sessionStorage.removeItem(KEY); } catch {} };

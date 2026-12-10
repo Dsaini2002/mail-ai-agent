@@ -17,6 +17,8 @@ export const ACTIONS = [
   "clean_inbox",     // unsubscribe helper
   "follow_ups",      // sent emails with no reply
   "safety_scan",     // scam / phishing check
+  "remember",        // save a rule to memory ("don't show me promotion mails")
+  "forget_memory",   // remove a saved rule ("show promotions again")
   "other",
 ];
 
@@ -76,6 +78,8 @@ Actions:
 - clean_inbox: newsletters / unsubscribe / clean my inbox.
 - follow_ups: emails nobody replied to.
 - safety_scan: scam / phishing / suspicious emails.
+- remember: the user wants Pip to REMEMBER a lasting preference or rule, not a dated reminder: "don't show me promotional mails", "hide emails from swiggy", "never show newsletters", "remember I prefer short replies". instruction = the whole rule in clear English (fix misheard words, e.g. "proportional" -> "promotional").
+- forget_memory: undo a saved rule: "show promotion mails again", "forget the swiggy rule". instruction = what to forget.
 - other: anything else; put a short friendly answer in "say" and mention what you can do.
 Keep every spoken reply (replyFound, replyNone, say) short: one sentence, under 20 words.
 Fill unused fields with "" / 0 / false / 20.

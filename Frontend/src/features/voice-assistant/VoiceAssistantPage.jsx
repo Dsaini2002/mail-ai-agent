@@ -9,9 +9,9 @@ import SignInPrompt from "../../components/SignInPrompt.jsx";
 import { senderName, shortDate } from "../../components/useRecentEmails.js";
 import { downloadUrl } from "../attachments/api.js";
 import { sendDraft } from "../reply/api.js";
-import { playWithMouth } from "./pipVoice.js";
+import { playWithMouth, speechPieces } from "./pipVoice.js";
 import { sendCommand } from "./api.js";
-import { getStartBriefing } from "./startBriefing.js";
+import { getStartBriefing, clearStartBriefing } from "./startBriefing.js";
 import { startHandsFree } from "./handsFree.js";
 import "./voiceAssistant.css";
 
@@ -65,12 +65,16 @@ export default function VoiceAssistantPage({ user }) {
   useEffect(() => () => { stopRef.current?.(); speechRef.current?.stop(); clearTimeout(silenceRef.current); }, []);
   useEffect(() => { const id = params.get("open"); if (id) setOpenId(id); }, [params]);
 
-  // When the app opens, Pip tells you about important emails (once per visit)
+  // When the app opens, Pip tells you about important emails — only once.
+  // Coming back to this page later (e.g. from Memory) just shows the list quietly.
   const greetedRef = useRef(false);
   useEffect(() => {
     if (!user || greetedRef.current || params.get("open")) return;
     greetedRef.current = true;
-    welcome();
+    const key = `pip-welcomed:${user.email || ""}`;
+    let done = false;
+    try { done = sessionStorage.getItem(key) === "1"; sessionStorage.setItem(key, "1"); } catch {}
+    if (done) welcomeBack(); else welcome();
   }, [user]);
 
   // The "say yes to send" question expires after 30 seconds
@@ -260,29 +264,53 @@ export default function VoiceAssistantPage({ user }) {
         await new Promise((r) => setTimeout(r, 2500));
         res = await sendCommand(text, context());
       }
-      ctx.history = [...ctx.history, { role: "user", text }, { role: "pip", text: res.reply }].slice(-12);
-      setReply(res.reply);
+      // Show the text (and cards) at the very moment Pip starts to talk, so voice and text arrive together.
+      // If Pip has nothing to say out loud, or his voice fails, it shows straight away.
+      let shown = false;
+      const reveal = () => {
+        if (shown) return;
+        shown = true;
+        // Starting a new email = a fresh chat: old lists, summaries and drafts go away
+        const newCompose = res.draft?.compose && !draft?.compose;
+        if (newCompose) {
+          setEmails(null);
+          setOpenId(null);
+          ctx.history = [];
+          ctx.lastEmails = [];
+          ctx.openEmail = null;
+          setVoiceError("");
+        }
+        ctx.history = [...ctx.history, { role: "user", text }, { role: "pip", text: res.reply }].slice(-12);
+        setReply(res.reply);
 
-      if (res.emails) {
-        setEmails(res.emails);
-        setListLabel("Results");
-        ctx.lastEmails = res.emails.map((e) => ({ id: e.id, threadId: e.threadId, from: senderName(e.from), subject: e.subject }));
-        setOpenId(null);
-      }
-      if (res.lastSearch) ctx.lastSearch = res.lastSearch;
-      if (res.openEmailId) {
-        setOpenId(res.openEmailId);
-        const e = ctx.lastEmails.find((x) => x.id === res.openEmailId);
-        ctx.openEmail = e || { id: res.openEmailId };
-      }
-      setSummary(res.summary || null);
-      setFiles(res.files || null);
-      setReminder(res.reminder || null);
-      if (res.draft) { setDraft(res.draft); setSendState(""); }
-      if (res.clearDraft) setDraft(null);
-      setConfirmSend(Boolean(res.confirmSend && (res.draft || draft)));
+        if (res.emails) {
+          setEmails(res.emails);
+          setListLabel("Results");
+          ctx.lastEmails = res.emails.map((e) => ({ id: e.id, threadId: e.threadId, from: senderName(e.from), subject: e.subject }));
+          setOpenId(null);
+        }
+        if (res.lastSearch) ctx.lastSearch = res.lastSearch;
+        // Saved to memory ("don't show promotions"): hide those cards now
+        if (res.memorySaved) clearStartBriefing();
+        if (res.hideCategory && !res.emails) {
+          setEmails((list) => list && list.filter((m) => m.category !== res.hideCategory));
+          ctx.lastEmails = ctx.lastEmails.filter((m) => m.category !== res.hideCategory);
+        }
+        if (res.openEmailId) {
+          setOpenId(res.openEmailId);
+          const e = ctx.lastEmails.find((x) => x.id === res.openEmailId);
+          ctx.openEmail = e || { id: res.openEmailId };
+        }
+        setSummary(res.summary || null);
+        setFiles(res.files || null);
+        setReminder(res.reminder || null);
+        if (res.draft) { setDraft(res.draft); setSendState(""); }
+        if (res.clearDraft) setDraft(null);
+        setConfirmSend(Boolean(res.confirmSend && (res.draft || draft)));
+      };
 
-      if (res.speak !== false) await say(res.reply);
+      if (res.speak !== false) await say(res.pieces || res.reply, { onStart: reveal });
+      reveal();
       if (res.navigate) navigate(res.navigate);
     } catch (err) {
       if (err.code === "ai_busy" || err.code === "ai_quota") setReply(err.message); // Pip says it, not a red error
@@ -294,14 +322,21 @@ export default function VoiceAssistantPage({ user }) {
   }
 
   // ---- 3. Pip answers out loud ----
-  async function say(text, { quiet = false } = {}) {
-    text = forSpeech(text);
-    setPhase("speaking");
+  // `input` is text, or the ready-made pieces from the backend. onStart runs when the first sound begins
+  // (or after 4 seconds, or if the voice fails), so the text never waits for the voice forever.
+  async function say(input, { quiet = false, onStart } = {}) {
+    const pieces = Array.isArray(input) ? input : speechPieces(forSpeech(input));
     setVoiceError("");
+    const timer = onStart ? setTimeout(onStart, 4000) : null;
     try {
-      speechRef.current = await playWithMouth(text, robotRef.current);
+      speechRef.current = await playWithMouth(pieces, robotRef.current);
+      clearTimeout(timer);
+      setPhase("speaking");
+      onStart?.();
       await speechRef.current.done;
     } catch (err) {
+      clearTimeout(timer);
+      onStart?.();
       if (!quiet) setVoiceError(err.message); // show why Pip couldn't speak instead of staying silent
     }
   }
@@ -340,6 +375,19 @@ export default function VoiceAssistantPage({ user }) {
     setPhase("ready");
     busyRef.current = false;
     if (!mutedRef.current && !document.hidden) setTimeout(() => !busyRef.current && hfRef.current?.resume(), 300);
+  }
+
+  // Back on the page: no greeting again, just show the important emails without speaking
+  async function welcomeBack() {
+    setReply("Welcome back! Just talk to me when you need anything.");
+    try {
+      const imp = (await getStartBriefing()).important || [];
+      if (imp.length) {
+        setEmails(imp);
+        setListLabel("Important");
+        ctxRef.current.lastEmails = imp.map((e) => ({ id: e.id, threadId: e.threadId, from: senderName(e.from), subject: e.subject }));
+      }
+    } catch {}
   }
 
   async function hearAgain() {

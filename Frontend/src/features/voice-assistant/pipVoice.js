@@ -9,9 +9,6 @@ const getCtx = () => (ctx ||= new AudioContext());
 const unlock = () => {
   const c = getCtx();
   if (c.state !== "running") c.resume().catch(() => {});
-  // a silent sound also unlocks <audio> playback on strict browsers (Safari)
-  const a = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=");
-  a.play().catch(() => {});
 };
 if (typeof window !== "undefined") {
   window.addEventListener("pointerdown", unlock, { capture: true });
@@ -25,45 +22,94 @@ async function ensureRunning(c) {
   return c.state === "running";
 }
 
-// Pip speaks text with Gemini TTS; its mouth follows the audio.
-// Returns { done: Promise, stop() }. Throws a readable error if it can't play.
-export async function playWithMouth(text, robotEl) {
-  let blob;
-  try {
-    blob = await textToSpeech(text);
-  } catch (err) {
-    throw new Error(/voice limit/i.test(err.message) ? err.message : `Gemini voice failed: ${err.message}`);
-  }
-  const url = URL.createObjectURL(blob);
-  const audio = new Audio(url);
+// A short first piece (the first sound comes back fast), then everything else as one piece.
+// Keep identical to Backend/src/services/speechText.js: the backend makes these exact pieces early.
+const FIRST_MAX = 110;
+export function speechPieces(text) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t) return [];
+  if (t.length <= FIRST_MAX) return [t];
+  const head = t.slice(0, FIRST_MAX + 1);
+  let cut = Math.max(head.lastIndexOf(". "), head.lastIndexOf("? "), head.lastIndexOf("! "), head.lastIndexOf("। "));
+  if (cut < 25) cut = Math.max(head.lastIndexOf(", "), head.lastIndexOf("; "), head.lastIndexOf(": "));
+  if (cut < 25) cut = head.lastIndexOf(" ");
+  if (cut < 25) cut = FIRST_MAX - 1;
+  const first = t.slice(0, cut + 1).trim();
+  const rest = t.slice(cut + 1).trim();
+  return rest ? [first, rest] : [first];
+}
+
+// Pip speaks; its mouth (the orb) follows the audio.
+// `input` is the text, or the ready-made pieces the backend sent. All pieces are requested at the same time and
+// the first one plays the moment it arrives; the next one follows with no gap.
+// Resolves as soon as the first sound STARTS, with { done, stop() } (so the page can show the text right then).
+// Throws a readable error if it can't play.
+export async function playWithMouth(input, robotEl) {
+  const pieces = Array.isArray(input) ? input.filter(Boolean) : speechPieces(input);
+  if (!pieces.length) return { done: Promise.resolve(), stop() {} };
+  const t0 = performance.now();
   const c = getCtx();
-  const graph = await ensureRunning(c);
 
-  let raf, analyser, source, freq, hzPerBin;
-  if (graph) {
-    analyser = c.createAnalyser();
-    analyser.fftSize = 1024;
-    source = c.createMediaElementSource(audio);
-    source.connect(analyser);
-    analyser.connect(c.destination);
-    freq = new Uint8Array(analyser.frequencyBinCount);
-    hzPerBin = c.sampleRate / analyser.fftSize;
+  const jobs = pieces.map((p) => textToSpeech(p).then((b) => b.arrayBuffer()).then((ab) => c.decodeAudioData(ab)));
+  jobs.forEach((j) => j.catch(() => {})); // errors are handled below
+
+  let first;
+  try {
+    first = await jobs[0];
+  } catch (err) {
+    throw new Error(/^Pip|voice limit|credits|ElevenLabs/i.test(err.message) ? err.message : `Pip's voice failed: ${err.message}`);
   }
+  if (!(await ensureRunning(c))) {
+    const e = new Error("Your browser blocked Pip's voice. Click anywhere on the page once, then tap “Hear again”.");
+    e.blocked = true;
+    throw e;
+  }
+  console.info(`Pip voice: first sound after ${Math.round(performance.now() - t0)} ms (${pieces.length} piece${pieces.length > 1 ? "s" : ""})`);
 
+  const analyser = c.createAnalyser();
+  analyser.fftSize = 1024;
+  analyser.connect(c.destination);
+  const freq = new Uint8Array(analyser.frequencyBinCount);
+  const hzPerBin = c.sampleRate / analyser.fftSize;
+
+  let stopped = false;
+  let stopResolve;
+  const stopPromise = new Promise((r) => (stopResolve = r));
+  let when = 0;
+  const sources = [];
+  const ends = [];
+  const schedule = (buffer) => {
+    const src = c.createBufferSource();
+    src.buffer = buffer;
+    src.connect(analyser);
+    const at = Math.max(when, c.currentTime + 0.02); // right after the previous piece, no gap
+    src.start(at);
+    when = at + buffer.duration;
+    sources.push(src);
+    ends.push(new Promise((res) => { src.onended = res; }));
+  };
+  schedule(first);
+
+  // the other pieces play as soon as they arrive
+  const rest = (async () => {
+    for (let i = 1; i < jobs.length && !stopped; i++) {
+      let buffer;
+      try { buffer = await jobs[i]; } catch { return; } // play what we already have
+      if (stopped) return;
+      schedule(buffer);
+    }
+  })();
+
+  let raf;
   const tick = () => {
     if (robotEl) {
+      analyser.getByteFrequencyData(freq);
       let total = 0;
       MOUTH_BANDS.forEach(([f0, f1], i) => {
-        let v;
-        if (graph) {
-          if (i === 0) analyser.getByteFrequencyData(freq);
-          const a = Math.floor(f0 / hzPerBin), b = Math.ceil(f1 / hzPerBin);
-          let s = 0;
-          for (let k = a; k < b; k++) s += freq[k];
-          v = s / (b - a) / 255;
-        } else {
-          v = 0.25 + Math.abs(Math.sin(performance.now() / (90 + i * 23))) * 0.5; // simple talking motion
-        }
+        const lo = Math.floor(f0 / hzPerBin), hi = Math.ceil(f1 / hzPerBin);
+        let sum = 0;
+        for (let k = lo; k < hi; k++) sum += freq[k];
+        const v = sum / (hi - lo) / 255;
         total += v;
         robotEl.style.setProperty(`--b${i}`, v.toFixed(3));
       });
@@ -71,33 +117,24 @@ export async function playWithMouth(text, robotEl) {
     }
     raf = requestAnimationFrame(tick);
   };
+  tick();
 
-  const cleanup = () => {
+  const done = (async () => {
+    await rest;
+    await Promise.race([Promise.all(ends), stopPromise]);
     cancelAnimationFrame(raf);
     robotEl?.style.setProperty("--level", 0);
-    source?.disconnect();
-    analyser?.disconnect();
-    URL.revokeObjectURL(url);
-  };
-  const done = new Promise((resolve) => {
-    audio.onended = () => { cleanup(); resolve(); };
-    audio.onpause = () => { cleanup(); resolve(); };
-    audio.onerror = () => { cleanup(); resolve(); };
-  });
+    analyser.disconnect();
+  })();
 
-  try {
-    await audio.play();
-  } catch (err) {
-    cleanup();
-    if (err.name === "NotAllowedError") {
-      const e = new Error("Your browser blocked Pip's voice. Click anywhere on the page once, then tap “Hear again”.");
-      e.blocked = true;
-      throw e;
-    }
-    throw new Error(`Couldn't play Pip's voice: ${err.message}`);
-  }
-  tick();
-  return { done, stop: () => audio.pause() };
+  return {
+    done,
+    stop() {
+      stopped = true;
+      sources.forEach((s) => { try { s.stop(); } catch {} });
+      stopResolve();
+    },
+  };
 }
 
 // Speak without a robot on screen (alerts, reminders). Fails quietly if the browser blocks sound.

@@ -15,7 +15,7 @@ router.post("/", async (req, res, next) => {
     if (status().done && !isLocal(req)) {
       return res.status(403).json({ error: "Setup is already complete" });
     }
-    const { googleClientId, googleClientSecret, geminiApiKey, groqApiKey, groqSkipped } = req.body || {};
+    const { googleClientId, googleClientSecret, geminiApiKey, elevenlabsApiKey, voiceSkipped } = req.body || {};
 
     if (googleClientId && !/\.apps\.googleusercontent\.com$/.test(googleClientId.trim())) {
       return res.status(400).json({ error: "Client ID should end with .apps.googleusercontent.com" });
@@ -30,14 +30,16 @@ router.post("/", async (req, res, next) => {
       }
     }
 
-    if (groqApiKey) {
-      const ok = await fetch("https://api.groq.com/openai/v1/models", { headers: { Authorization: `Bearer ${groqApiKey.trim()}` } })
-        .then((r) => r.ok)
-        .catch(() => false);
-      if (!ok) return res.status(400).json({ error: "Groq API key is not valid (it should start with gsk_)" });
+    if (elevenlabsApiKey) {
+      // a key limited to text-to-speech can't list models, so only a plain "invalid key" answer rejects it
+      const r = await fetch(`${process.env.ELEVENLABS_BASE_URL || "https://api.elevenlabs.io"}/v1/models`, { headers: { "xi-api-key": elevenlabsApiKey.trim() } }).catch(() => null);
+      const body = r && !r.ok ? await r.text().catch(() => "") : "";
+      if (r && r.status === 401 && !/missing_permissions/i.test(body)) {
+        return res.status(400).json({ error: "ElevenLabs API key is not valid" });
+      }
     }
 
-    save({ googleClientId, googleClientSecret, geminiApiKey, groqApiKey, groqSkipped: groqSkipped === true });
+    save({ googleClientId, googleClientSecret, geminiApiKey, elevenlabsApiKey, voiceSkipped: voiceSkipped === true });
     resetGemini();
     res.json(status());
   } catch (err) {

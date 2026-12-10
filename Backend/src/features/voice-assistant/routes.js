@@ -16,6 +16,10 @@ import { scanInbox } from "../safety/service.js";
 import { getSettings } from "../privacy/service.js";
 import { draftEmail } from "../compose/service.js";
 import { findAddress } from "../compose/address.js";
+import { speakCached } from "../../services/tts.js";
+import { forSpeech, speechPieces } from "../../services/speechText.js";
+import { addMemory, loadMemory, deleteMemory } from "../../memory/memoryStore.js";
+import { parseMemory } from "../../memory/memoryParser.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -168,11 +172,39 @@ router.post("/command", async (req, res, next) => {
         });
         break;
       }
+      case "remember": {
+        // Save a lasting rule in the user's memory (Backend/data/memory/<email>.json)
+        const said = plan.instruction || text;
+        const rule = await parseMemory(said);
+        addMemory(user.email, { text: said, ...rule });
+        out.memorySaved = rule.summary;
+        if (rule.type === "hide_category") out.hideCategory = rule.value; // the page removes those cards right away
+        out.reply = rule.type === "hide_category"
+          ? `Got it. I'll hide ${rule.value} emails from now on. You can change this on the Memory page.`
+          : rule.type === "hide_sender"
+            ? `Got it. I won't show emails from ${rule.value} anymore.`
+            : `Got it, I'll remember that: ${rule.summary}`;
+        break;
+      }
+      case "forget_memory": {
+        const { memories } = loadMemory(user.email);
+        const words = (plan.instruction || text).toLowerCase().split(/\W+/).filter((w) => w.length > 3);
+        const match = memories.find((m) => words.some((w) => `${m.value} ${m.summary} ${m.text}`.toLowerCase().includes(w.replace(/s$/, ""))));
+        if (!match) { out.reply = "I couldn't find that in my memory. You can see everything I remember on the Memory page."; break; }
+        deleteMemory(user.email, match.id);
+        out.reply = `Okay, I forgot: ${match.summary}`;
+        break;
+      }
       default:
         out.reply = plan.say || "I can find emails, summarize them, write replies, brief you on your inbox, set reminders, find attachments and check for scams.";
     }
 
     if (out.speak === undefined) out.speak = true;
+    if (out.speak && out.reply) {
+      // The reply text is ready: start making Pip's voice right now (pieces in parallel), before the browser even asks.
+      out.pieces = speechPieces(forSpeech(out.reply));
+      for (const piece of out.pieces) speakCached(piece).catch(() => {}); // a failure is reported when the browser asks
+    }
     res.json(out);
   } catch (err) {
     next(err);

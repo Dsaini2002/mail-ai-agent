@@ -84,7 +84,7 @@ export async function textToSpeech(text, voice) {
     body: JSON.stringify({ text, voice }),
   });
   if (!res.ok) await readResponse(res); // throws a clear message (also handles empty answers)
-  return res.blob(); // audio/wav
+  return res.blob(); // audio (MP3 or WAV)
 }
 
 export async function speak(text, voice) {

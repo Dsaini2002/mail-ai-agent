@@ -1,10 +1,9 @@
 import { Router } from "express";
 import multer from "multer";
 import { speechToText, voiceStatus } from "../services/gemini.js";
-import { speak } from "../services/tts.js";
+import { speakCached, audioType } from "../services/tts.js";
 
 const router = Router();
-const ttsCache = new Map(); // text -> wav (keeps repeated phrases like the greeting fast and free)
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
 
 // POST /api/voice/stt  (multipart form, field "audio")  ->  { text }
@@ -19,21 +18,13 @@ router.post("/stt", upload.single("audio"), async (req, res, next) => {
   }
 });
 
-// POST /api/voice/tts  { text, voice? }  ->  audio/wav
+// POST /api/voice/tts  { text, voice? }  ->  audio (MP3 from ElevenLabs, WAV from Gemini)
 router.post("/tts", async (req, res, next) => {
   try {
     const { text, voice } = req.body || {};
     if (!text?.trim()) return res.status(400).json({ error: "'text' is required" });
-    const key = `${voice || ""}|${text}`;
-    let wav = ttsCache.get(key);
-    if (!wav) {
-      wav = await speak(text.slice(0, 5000));
-      if (text.length <= 300) {
-        if (ttsCache.size >= 100) ttsCache.delete(ttsCache.keys().next().value);
-        ttsCache.set(key, wav);
-      }
-    }
-    res.set("Content-Type", "audio/wav").send(wav);
+    const audio = await speakCached(text.slice(0, 5000)); // repeated phrases and pre-made replies come back instantly
+    res.set("Content-Type", audioType(audio)).send(audio);
   } catch (err) {
     next(err);
   }
