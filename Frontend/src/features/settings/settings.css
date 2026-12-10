@@ -1,0 +1,33 @@
+.settings .key-row { display: grid; gap: 12px; }
+.key-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.key-state { display: grid; justify-items: end; gap: 2px; font-size: 13px; color: #6b6b74; font-variant-numeric: tabular-nums; }
+.key-state.on { color: #d6b0ff; }
+.key-state em { font-style: normal; font-size: 11px; color: #6b6b74; letter-spacing: 0.06em; }
+.key-form { display: flex; gap: 10px; flex-wrap: wrap; }
+.key-form input {
+  flex: 1; min-width: 220px; padding: 12px 18px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.03); color: #fff; font: inherit; outline: none;
+}
+.key-form input:focus { border-color: rgba(214, 176, 255, 0.55); }
+.key-form .btn { padding: 0 22px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.15); background: none; color: #f2f2f3; font: inherit; cursor: pointer; }
+.key-form .btn.primary { border-color: #f2f2f3; background: #f2f2f3; color: #0a0a0b; font-weight: 600; }
+.key-form .btn.danger { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }
+.key-form .btn:disabled { opacity: 0.35; cursor: default; }
+.key-msg { margin: 0; font-size: 14px; }
+.key-msg.ok { color: #86efac; }
+.key-msg.bad { color: #fca5a5; }
+.key-link { font-size: 13px; color: #8f8f98; text-decoration: none; justify-self: start; border-bottom: 1px solid rgba(255, 255, 255, 0.15); }
+.key-link:hover { color: #f2f2f3; }
+.key-lock { color: #cfcfd4; }
+
+/* Pip's voice */
+.voice-head { margin-top: 28px; }
+.voice-head h2 { margin: 0 0 4px; }
+.voice-card { display: grid; gap: 12px; }
+.voice-card.on { border-color: rgba(214, 176, 255, 0.5); box-shadow: 0 0 0 1px rgba(214, 176, 255, 0.18) inset; }
+.voice-pick { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.voice-pick input { margin-top: 5px; accent-color: #b98cff; }
+.voice-pick .muted { display: block; }
+.voice-tag { font-style: normal; font-size: 11px; letter-spacing: 0.06em; color: #d6b0ff; border: 1px solid rgba(214, 176, 255, 0.4); border-radius: 999px; padding: 1px 8px; margin-left: 6px; }
+.voice-card select { flex: 1; min-width: 180px; padding: 12px 16px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.04); color: #f2f2f3; font: inherit; }
+.voice-card .key-form input[type="text"] { flex: 1; min-width: 180px; }

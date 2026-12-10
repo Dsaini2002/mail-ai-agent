@@ -33,6 +33,7 @@ export const config = {
   },
   get geminiApiKey() { return saved.geminiApiKey || process.env.GEMINI_API_KEY || ""; },
   get elevenlabsApiKey() { return saved.elevenlabsApiKey || process.env.ELEVENLABS_API_KEY || ""; },
+  get elevenlabsVoiceId() { return saved.elevenlabsVoiceId || process.env.ELEVENLABS_VOICE_ID || ""; },
   get voiceSkipped() { return Boolean(saved.voiceSkipped || saved.groqSkipped); }, // groqSkipped: older saves
   get frontendUrl() { return process.env.FRONTEND_URL || "/"; },
 };
@@ -43,6 +44,35 @@ export function status() {
   const elevenlabs = Boolean(config.elevenlabsApiKey);
   // Pip's voice (ElevenLabs) is optional: the setup page asks once, and you can skip it
   return { google, gemini, elevenlabs, voiceAsked: elevenlabs || config.voiceSkipped, done: google && gemini, redirectUri: config.googleRedirectUri };
+}
+
+// ---- Settings page: change or remove one key ----
+const SETTING_KEYS = {
+  gemini: "geminiApiKey", elevenlabs: "elevenlabsApiKey", elevenlabsVoice: "elevenlabsVoiceId",
+  googleId: "googleClientId", googleSecret: "googleClientSecret",
+};
+export const settingNames = Object.keys(SETTING_KEYS);
+const mask = (v) => (v ? (v.length > 8 ? `••••${v.slice(-4)}` : "••••") : "");
+
+// For each setting: is it set, a masked hint (never the full key), and where it comes from
+export function keyInfo() {
+  const env = { gemini: process.env.GEMINI_API_KEY, elevenlabs: process.env.ELEVENLABS_API_KEY, elevenlabsVoice: process.env.ELEVENLABS_VOICE_ID, googleId: process.env.GOOGLE_CLIENT_ID, googleSecret: process.env.GOOGLE_CLIENT_SECRET };
+  const out = {};
+  for (const [name, key] of Object.entries(SETTING_KEYS)) {
+    const fromSaved = saved[key], value = fromSaved || env[name] || "";
+    out[name] = { set: Boolean(value), hint: name === "elevenlabsVoice" ? value : mask(value), source: fromSaved ? "saved" : value ? "env" : "none" };
+  }
+  return out;
+}
+
+export function setKey(name, value) {
+  const key = SETTING_KEYS[name];
+  if (!key) throw new Error("Unknown setting");
+  const v = String(value || "").trim();
+  if (v) saved[key] = v;
+  else delete saved[key];
+  if (name === "elevenlabs" && !v) saved.voiceSkipped = true; // removed on purpose: don't ask again on the setup page
+  write();
 }
 
 export function save(values) {

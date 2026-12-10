@@ -14,6 +14,7 @@ import FollowUpsPage from "./follow-ups/FollowUpsPage.jsx";
 import AttachmentsPage from "./attachments/AttachmentsPage.jsx";
 import SafetyPage from "./safety/SafetyPage.jsx";
 import PrivacyPage from "./privacy/PrivacyPage.jsx";
+import SettingsPage from "./settings/SettingsPage.jsx";
 import SoundAnalyzerPage from "./sound-analyzer/SoundAnalyzerPage.jsx";
 import AlertWatcher from "./alerts/AlertWatcher.jsx";
 import ReminderWatcher from "./calendar/ReminderWatcher.jsx";
@@ -44,6 +45,8 @@ export const features = [
     description: "Find any file by describing it in your own words.", say: "Find the PDF my landlord sent last month" },
   { path: "/features/safety", name: "Scam check", icon: "🛡️", Page: SafetyPage,
     description: "Gemini flags fake bank alerts, prize scams and phishing with a red warning.", say: "Any scam emails?" },
+  { path: "/features/settings", name: "Settings", nav: true, icon: "⚙️", Page: SettingsPage,
+    description: "Change your Gemini, ElevenLabs and Google keys, pick Pip's voice, and test it." },
   { path: "/features/privacy", name: "Privacy mode", icon: "🔒", Page: PrivacyPage,
     description: "Pip never reads OTPs, passwords or bank details out loud." },
   { path: "/features/sound-analyzer", name: "Sound Analyzer", icon: "🎛️", Page: SoundAnalyzerPage,

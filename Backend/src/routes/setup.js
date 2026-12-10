@@ -1,13 +1,17 @@
 import { Router } from "express";
-import { GoogleGenAI } from "@google/genai";
+import { checkGemini, checkElevenLabs, checkGoogleId } from "../services/keyCheck.js";
 import { status, save } from "../config.js";
 import { resetGemini } from "../services/gemini.js";
+import * as voiceStore from "../voices/voiceConfig.js";
+
+// The voice question counts as answered if any voice key was saved in Settings too
+const fullStatus = () => { const s = status(); return { ...s, voiceAsked: s.voiceAsked || Boolean(voiceStore.getKey("groq") || voiceStore.getKey("elevenlabs") || voiceStore.getProvider()) }; };
 
 const router = Router();
 
 const isLocal = (req) => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
 
-router.get("/status", (req, res) => res.json(status()));
+router.get("/status", (req, res) => res.json(fullStatus()));
 
 // Save keys. Allowed only until setup is finished, or from this computer (localhost).
 router.post("/", async (req, res, next) => {
@@ -17,31 +21,13 @@ router.post("/", async (req, res, next) => {
     }
     const { googleClientId, googleClientSecret, geminiApiKey, elevenlabsApiKey, voiceSkipped } = req.body || {};
 
-    if (googleClientId && !/\.apps\.googleusercontent\.com$/.test(googleClientId.trim())) {
-      return res.status(400).json({ error: "Client ID should end with .apps.googleusercontent.com" });
-    }
+    const bad = (googleClientId && checkGoogleId(googleClientId)) || (geminiApiKey && (await checkGemini(geminiApiKey))) || (elevenlabsApiKey && (await checkElevenLabs(elevenlabsApiKey)));
+    if (bad) return res.status(400).json({ error: bad });
 
-    if (geminiApiKey) {
-      try {
-        const ai = new GoogleGenAI({ apiKey: geminiApiKey.trim() });
-        await ai.models.list({ config: { pageSize: 1 } });
-      } catch {
-        return res.status(400).json({ error: "Gemini API key is not valid" });
-      }
-    }
-
-    if (elevenlabsApiKey) {
-      // a key limited to text-to-speech can't list models, so only a plain "invalid key" answer rejects it
-      const r = await fetch(`${process.env.ELEVENLABS_BASE_URL || "https://api.elevenlabs.io"}/v1/models`, { headers: { "xi-api-key": elevenlabsApiKey.trim() } }).catch(() => null);
-      const body = r && !r.ok ? await r.text().catch(() => "") : "";
-      if (r && r.status === 401 && !/missing_permissions/i.test(body)) {
-        return res.status(400).json({ error: "ElevenLabs API key is not valid" });
-      }
-    }
 
     save({ googleClientId, googleClientSecret, geminiApiKey, elevenlabsApiKey, voiceSkipped: voiceSkipped === true });
     resetGemini();
-    res.json(status());
+    res.json(fullStatus());
   } catch (err) {
     next(err);
   }

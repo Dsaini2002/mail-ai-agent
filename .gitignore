@@ -16,3 +16,4 @@ Backend/data/**
 # test files
 Backend/test-output.wav
 *.tmp
+Backend/voice-settings.json

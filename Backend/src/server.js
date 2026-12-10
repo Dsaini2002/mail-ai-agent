@@ -7,6 +7,8 @@ import authRoutes from "./routes/auth.js";
 import gmailRoutes from "./routes/gmail.js";
 import voiceRoutes from "./routes/voice.js";
 import setupRoutes from "./routes/setup.js";
+import keyRoutes from "./routes/keys.js";
+import voiceSettingsRoutes from "./routes/voiceSettings.js";
 import memoryRoutes from "./memory/memoryRoutes.js";
 import featureRoutes from "./features/index.js";
 import { config } from "./config.js";
@@ -33,6 +35,8 @@ app.use(
 
 app.get("/api/health", (req, res) => res.json({ status: "ok" }));
 app.use("/api/setup", setupRoutes);
+app.use("/api/keys", keyRoutes);
+app.use("/api/voice-settings", voiceSettingsRoutes);
 app.use("/auth", authRoutes);
 app.use("/api/gmail", gmailRoutes);
 app.use("/api/voice", voiceRoutes);

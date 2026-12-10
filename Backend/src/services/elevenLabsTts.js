@@ -18,7 +18,7 @@ export const elevenLabsReady = () => Boolean(config.elevenlabsApiKey);
 export async function elevenLabsTextToSpeech(text, voiceId) {
   const input = String(text || "").replace(/\s+/g, " ").trim().slice(0, MAX_CHARS);
   if (!input) throw new Error("Nothing to say");
-  const voice = voiceId || process.env.ELEVENLABS_VOICE_ID || DEFAULT_VOICE;
+  const voice = voiceId || config.elevenlabsVoiceId || DEFAULT_VOICE;
   const base = process.env.ELEVENLABS_BASE_URL || "https://api.elevenlabs.io";
 
   const res = await fetch(`${base}/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`, {
