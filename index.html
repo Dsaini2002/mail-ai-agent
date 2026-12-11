@@ -69,6 +69,12 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .cap{min-height:3.4em;max-width:540px;margin:0;font-size:15px;line-height:1.6;color:var(--text2);opacity:0;transition:opacity .35s}
 .cap.on{opacity:1}
 
+/* demo video */
+.demo{text-align:center}
+.demo .frame{margin:36px auto 0;max-width:900px;border-radius:22px;overflow:hidden;border:1px solid var(--line2);background:#000;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 60px rgba(179,107,255,.12)}
+.demo video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.demo .note{margin:14px 0 0;font-size:13px}
+
 /* cards demo */
 .deck-wrap{display:grid;grid-template-columns:1fr 1.15fr;gap:50px;align-items:center}
 .deck{position:relative;height:340px}
@@ -137,7 +143,7 @@ footer p{margin:0;font-size:15px;line-height:1.6}
 <body>
 <nav><div class="wrap">
   <a class="brand" href="#top"><span>✦</span>AI Mail Agent</a>
-  <div class="links"><a href="#features">Features</a><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#start">Quick start</a>
+  <div class="links"><a href="#demo">Demo</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#start">Quick start</a>
   <a class="btn light" href="https://github.com/Dsaini2002/mail-ai-agent" target="_blank" rel="noopener" style="padding:8px 16px">GitHub ↗</a></div>
 </div></nav>
 
@@ -151,6 +157,18 @@ footer p{margin:0;font-size:15px;line-height:1.6}
   <div class="cta"><a class="btn primary" href="#start">Get started</a><a class="btn" href="https://github.com/Dsaini2002/mail-ai-agent" target="_blank" rel="noopener">View the repo ↗</a></div>
   <div class="say"><span>“What’s new in my inbox?”</span><span>“Show me my interview emails.”</span><span>“Remind me on 10 December…”</span></div>
 </div></header>
+
+<section class="demo" id="demo"><div class="wrap">
+  <div class="eyebrow" style="justify-content:center">Demo</div><h2>See Pip in action.</h2>
+  <div class="frame reveal">
+    <!-- Put your video at docs/assets/demo.mp4 (keep it under 100 MB for GitHub), and an optional poster at docs/assets/demo-poster.jpg -->
+    <video id="demoVideo" controls playsinline preload="metadata" poster="assets/demo-poster.jpg">
+      <source src="assets/demo.mp4" type="video/mp4">
+      Your browser can't play this video.
+    </video>
+  </div>
+  <p class="note">Playing the video pauses Pip's voice.</p>
+</div></section>
 
 <section><div class="wrap"><div class="deck-wrap">
   <div class="reveal"><div class="eyebrow">Card stack</div><h2>Results that slide in.</h2>
@@ -174,7 +192,7 @@ footer p{margin:0;font-size:15px;line-height:1.6}
     <div class="step"><b>01</b><h3>Listen</h3><p>A local detector streams audio only while a human voice is present. Silence and noise never leave your computer.</p></div>
     <div class="step"><b>02</b><h3>Understand</h3><p>Gemini turns your words into an action: search, open, summarize, reply, compose, remember or remind.</p></div>
     <div class="step"><b>03</b><h3>Act</h3><p>The matching feature talks to Gmail or to your saved memory, reminders and settings.</p></div>
-    <div class="step"><b>04</b><h3>Speak</h3><p>Groq turns the short reply into speech while the orb moves with the audio. The full text stays on screen.</p></div>
+    <div class="step"><b>04</b><h3>Speak</h3><p>Pip's voice (Gemini, Groq or ElevenLabs, your choice) turns the short reply into speech while the orb moves with the audio. The full text stays on screen.</p></div>
   </div>
 </div></section>
 
@@ -204,7 +222,7 @@ npm install
 npm run dev</pre>
     <div class="reveal"><p style="margin-top:0">You need Node.js 20+, a Google account and Chrome for the best microphone support.</p>
     <p>Open <b style="color:var(--text);font-weight:500">localhost:5173</b>. A setup page asks for your keys and saves them locally, so there’s no manual .env editing.</p>
-    <ul class="list" style="margin-top:18px"><li>Gemini API key (required)</li><li>Google sign-in for Gmail (required)</li><li>Groq API key (optional, for Pip’s voice)</li></ul></div>
+    <ul class="list" style="margin-top:18px"><li>Gemini API key (required)</li><li>Google sign-in for Gmail (required)</li><li>A voice key (optional): Groq or ElevenLabs for Pip’s voice</li></ul></div>
   </div>
   <div class="final reveal" style="margin-top:80px"><h2>Make your inbox lighter.</h2><p style="margin:14px 0 28px">Fork it, run it, and start talking.</p>
   <a class="btn primary" href="https://github.com/Dsaini2002/mail-ai-agent" target="_blank" rel="noopener">Open on GitHub ↗</a></div>
@@ -274,56 +292,100 @@ function draw(t){
 }
 requestAnimationFrame(draw);
 
-// voice: browser speech synthesis, no API key needed
+// ===== Pip's voice on this page =====
+// The narration is a pair of audio files made once with Groq (see scripts/make-narration.mjs):
+//   assets/narration-1.wav, assets/narration-2.wav
+// No API key is used here, so nothing secret is ever published. If the files are missing,
+// the browser's own voice is used instead.
 const SCRIPT=[
 "Hi, I'm Pip. Welcome to AI Mail Agent, a voice-first Gmail assistant.",
 "You simply talk to your inbox. Ask what's new, and I find the emails that matter, summarize them, write replies, set reminders, and even check for scams, all hands-free.",
 ];
-const cap=document.getElementById('cap'),orbBox=document.getElementById('orbBox'),synth=window.speechSynthesis;
-let idx=0,active=false,started=false,voice=null,keep=[],watch=0,lastStart=0;
+const SPEED=1.2; // speech speed: 1 = normal, 1.2 = faster, 1.4 = much faster
+const FILES=SCRIPT.map((_,i)=>`assets/narration-${i+1}.wav`);
+const cap=document.getElementById('cap'),orbBox=document.getElementById('orbBox'),synth=window.speechSynthesis,vid=document.getElementById('demoVideo');
+let idx=0,active=false,started=false,watch=0,lastStart=0,audio=null,pulseTimer=0,useFallback=false,voice=null,keep=[];
+
+// make the orb move with the sound (real level when the browser allows it, soft pulses otherwise)
+let ac=null,an=null,buf=null;
+function hookAnalyser(el){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const src=ac.createMediaElementSource(el);an=ac.createAnalyser();an.fftSize=256;buf=new Uint8Array(an.frequencyBinCount);
+    src.connect(an);an.connect(ac.destination);
+  }catch(e){an=null}
+}
+function pulse(){
+  clearInterval(pulseTimer);
+  pulseTimer=setInterval(()=>{
+    let level=0;
+    if(an){an.getByteFrequencyData(buf);let sum=0;for(const v of buf)sum+=v;level=sum/buf.length/110}
+    amp=Math.max(amp,level>.02?Math.min(1,level):.45+Math.random()*.4);
+  },90);
+}
 function pickVoice(){
   const rank=v=>(/en[-_]IN/i.test(v.lang)?30:/en[-_]GB/i.test(v.lang)?20:/en[-_]US/i.test(v.lang)?15:0)+(/google|natural|neural|online/i.test(v.name)?10:0);
-  voice=synth.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>rank(b)-rank(a))[0]||null;
+  voice=synth?synth.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>rank(b)-rank(a))[0]||null:null;
 }
 function finish(msg){
-  active=false;started=false;clearTimeout(watch);speaking=false;target=1;keep=[];orbBox.classList.remove('speaking');
+  active=false;started=false;clearTimeout(watch);clearInterval(pulseTimer);speaking=false;target=1;keep=[];orbBox.classList.remove('speaking');
+  if(audio){audio.pause()}
   cap.textContent=msg||'';cap.classList.toggle('on',!!msg);
 }
+function onLineStart(){
+  clearTimeout(watch);
+  if(!started){started=true;speaking=true;target=.68;orbBox.classList.add('speaking');pulse()}
+  cap.textContent=SCRIPT[idx];cap.classList.add('on');
+}
+function nextLine(){idx++;next()}
 function next(){
   if(!active)return;
   if(idx>=SCRIPT.length){finish('Tap to hear it again.');return}
-  const u=new SpeechSynthesisUtterance(SCRIPT[idx]);keep.push(u);   // keep a reference so it isn't garbage-collected
+  if(!useFallback){
+    audio=new Audio(FILES[idx]);audio.preload='auto';audio.playbackRate=SPEED;audio.preservesPitch=true;
+    if(!an)hookAnalyser(audio);   // works on the hosted site (same origin); on a local file it just pulses
+    audio.onplaying=onLineStart;
+    audio.onended=nextLine;
+    audio.onerror=()=>{ // narration file missing: use the browser voice instead
+      useFallback=true;idx=Math.max(idx,0);if(active)next()};
+    audio.play().catch(e=>{if(e&&e.name==='NotAllowedError')blocked();else{useFallback=true;if(active)next()}});
+    return;
+  }
+  if(!synth||typeof SpeechSynthesisUtterance==='undefined'){finish('');return}
+  const u=new SpeechSynthesisUtterance(SCRIPT[idx]);keep.push(u);
   if(voice){u.voice=voice;u.lang=voice.lang}else u.lang='en-IN';
-  u.rate=.97;u.pitch=1.05;
-  u.onstart=()=>{clearTimeout(watch);if(!started){started=true;speaking=true;target=.68;orbBox.classList.add('speaking');}cap.textContent=SCRIPT[idx];cap.classList.add('on')};
-  u.onboundary=e=>{if(e.name==='word')amp=.55+Math.random()*.45};   // pulse on each word
-  u.onend=()=>{idx++;next()};
+  u.rate=.97*SPEED;u.pitch=1.05;
+  u.onstart=onLineStart;
+  u.onboundary=e=>{if(e.name==='word')amp=.55+Math.random()*.45};
+  u.onend=nextLine;
   u.onerror=e=>{if(e.error==='not-allowed')blocked();else if(e.error!=='interrupted'&&e.error!=='canceled')finish('Voice playback failed in this browser.')};
   synth.speak(u);
 }
 function start(auto){
-  lastStart=Date.now();pickVoice();synth.cancel();idx=0;active=true;started=false;
-  if(auto)watch=setTimeout(()=>{if(!started)blocked()},1800);   // browser silently refused autoplay
+  lastStart=Date.now();pickVoice();if(synth)synth.cancel();if(audio)audio.pause();
+  idx=0;active=true;started=false;
+  if(ac&&ac.state==='suspended')ac.resume();
+  if(auto)watch=setTimeout(()=>{if(!started)blocked()},2500);   // browser silently refused autoplay
   setTimeout(next,80);
 }
-function stop(){active=false;synth.cancel();finish('')}
+function stop(){active=false;if(synth)synth.cancel();finish('')}
 // browsers block sound until the visitor interacts, so if autoplay is refused, start on the first tap, click or key press
 function blocked(){
-  synth.cancel();finish('Tap anywhere to hear Pip.');
+  if(synth)synth.cancel();finish('Tap anywhere to hear Pip.');
   const evs=['pointerup','click','keydown','touchend'];
-  const go=e=>{evs.forEach(n=>removeEventListener(n,go));cap.classList.remove('on');if(!active)start(false)};
+  const go=e=>{evs.forEach(n=>removeEventListener(n,go));cap.classList.remove('on');if(!active&&!(vid&&!vid.paused))start(false)};
   evs.forEach(n=>addEventListener(n,go,{passive:true}));
 }
-if(synth&&typeof SpeechSynthesisUtterance!=='undefined'){
-  synth.addEventListener&&synth.addEventListener('voiceschanged',pickVoice);
-  // clicking the orb stops the voice, or plays it again
-  orbBox.style.cursor='pointer';orbBox.title='Click to stop or replay';
-  orbBox.addEventListener('click',()=>{if(Date.now()-lastStart<700)return;active?stop():start(false)});
-  addEventListener('pagehide',()=>synth.cancel());
-  // play the tour automatically every time the page opens
-  const go0=()=>setTimeout(()=>start(true),500);
-  document.readyState==='complete'?go0():addEventListener('load',go0);
-}
+if(synth)synth.addEventListener&&synth.addEventListener('voiceschanged',pickVoice);
+// clicking the orb stops the voice, or plays it again
+orbBox.style.cursor='pointer';orbBox.title='Click to stop or replay';
+orbBox.addEventListener('click',()=>{if(Date.now()-lastStart<700)return;active?stop():start(false)});
+addEventListener('pagehide',()=>{if(synth)synth.cancel();if(audio)audio.pause()});
+// the demo video and Pip's voice never talk at the same time
+if(vid)vid.addEventListener('play',()=>{if(active)stop();else cap.classList.remove('on')});
+// play the tour automatically when the page opens
+const go0=()=>setTimeout(()=>start(true),500);
+document.readyState==='complete'?go0():addEventListener('load',go0);
 </script>
 </body>
 </html>
