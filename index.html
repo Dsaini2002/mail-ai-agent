@@ -163,7 +163,7 @@ footer p{margin:0;font-size:15px;line-height:1.6}
   <div class="frame reveal">
     <!-- Put your video at docs/assets/demo.mp4 (keep it under 100 MB for GitHub), and an optional poster at docs/assets/demo-poster.jpg -->
     <video id="demoVideo" controls playsinline preload="metadata" poster="assets/demo-poster.jpg">
-      <source src="assets/demo.mp4" type="video/mp4">
+      <source src="docs/assets/demovideo.mp4" type="video/mp4">
       Your browser can't play this video.
     </video>
   </div>
@@ -293,22 +293,23 @@ function draw(t){
 requestAnimationFrame(draw);
 
 // ===== Pip's voice on this page =====
-// The narration is a pair of audio files made once with Groq (see scripts/make-narration.mjs):
-//   assets/narration-1.wav, assets/narration-2.wav
-// No API key is used here, so nothing secret is ever published. If the files are missing,
-// the browser's own voice is used instead.
+// Only the Groq narration files are used (made once with make-narration.mjs):
+//   docs/assets/narration-1.wav, docs/assets/narration-2.wav
+// The browser's built-in voice is NOT used any more. No API key is on this page.
 const SCRIPT=[
 "Hi, I'm Pip. Welcome to AI Mail Agent, a voice-first Gmail assistant.",
 "You simply talk to your inbox. Ask what's new, and I find the emails that matter, summarize them, write replies, set reminders, and even check for scams, all hands-free.",
 ];
 const SPEED=1.2; // speech speed: 1 = normal, 1.2 = faster, 1.4 = much faster
-const FILES=SCRIPT.map((_,i)=>`assets/narration-${i+1}.wav`);
-const cap=document.getElementById('cap'),orbBox=document.getElementById('orbBox'),synth=window.speechSynthesis,vid=document.getElementById('demoVideo');
-let idx=0,active=false,started=false,watch=0,lastStart=0,audio=null,pulseTimer=0,useFallback=false,voice=null,keep=[];
+const FILES=SCRIPT.map((_,i)=>`docs/assets/narration-${i+1}.wav`);
+const cap=document.getElementById('cap'),orbBox=document.getElementById('orbBox'),vid=document.getElementById('demoVideo');
+let idx=0,active=false,started=false,watch=0,lastStart=0,audio=null,pulseTimer=0;
 
-// make the orb move with the sound (real level when the browser allows it, soft pulses otherwise)
+// make the orb move with the sound (real level on a hosted site, soft pulses otherwise)
 let ac=null,an=null,buf=null;
 function hookAnalyser(el){
+  // On a local file (file://) the browser mutes audio that goes through the level meter, so only use it on a real website
+  if(!/^https?:$/.test(location.protocol))return;
   try{
     ac=ac||new (window.AudioContext||window.webkitAudioContext)();
     const src=ac.createMediaElementSource(el);an=ac.createAnalyser();an.fftSize=256;buf=new Uint8Array(an.frequencyBinCount);
@@ -323,12 +324,8 @@ function pulse(){
     amp=Math.max(amp,level>.02?Math.min(1,level):.45+Math.random()*.4);
   },90);
 }
-function pickVoice(){
-  const rank=v=>(/en[-_]IN/i.test(v.lang)?30:/en[-_]GB/i.test(v.lang)?20:/en[-_]US/i.test(v.lang)?15:0)+(/google|natural|neural|online/i.test(v.name)?10:0);
-  voice=synth?synth.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>rank(b)-rank(a))[0]||null:null;
-}
 function finish(msg){
-  active=false;started=false;clearTimeout(watch);clearInterval(pulseTimer);speaking=false;target=1;keep=[];orbBox.classList.remove('speaking');
+  active=false;started=false;clearTimeout(watch);clearInterval(pulseTimer);speaking=false;target=1;orbBox.classList.remove('speaking');
   if(audio){audio.pause()}
   cap.textContent=msg||'';cap.classList.toggle('on',!!msg);
 }
@@ -337,50 +334,37 @@ function onLineStart(){
   if(!started){started=true;speaking=true;target=.68;orbBox.classList.add('speaking');pulse()}
   cap.textContent=SCRIPT[idx];cap.classList.add('on');
 }
-function nextLine(){idx++;next()}
 function next(){
   if(!active)return;
   if(idx>=SCRIPT.length){finish('Tap to hear it again.');return}
-  if(!useFallback){
-    audio=new Audio(FILES[idx]);audio.preload='auto';audio.playbackRate=SPEED;audio.preservesPitch=true;
-    if(!an)hookAnalyser(audio);   // works on the hosted site (same origin); on a local file it just pulses
-    audio.onplaying=onLineStart;
-    audio.onended=nextLine;
-    audio.onerror=()=>{ // narration file missing: use the browser voice instead
-      useFallback=true;idx=Math.max(idx,0);if(active)next()};
-    audio.play().catch(e=>{if(e&&e.name==='NotAllowedError')blocked();else{useFallback=true;if(active)next()}});
-    return;
-  }
-  if(!synth||typeof SpeechSynthesisUtterance==='undefined'){finish('');return}
-  const u=new SpeechSynthesisUtterance(SCRIPT[idx]);keep.push(u);
-  if(voice){u.voice=voice;u.lang=voice.lang}else u.lang='en-IN';
-  u.rate=.97*SPEED;u.pitch=1.05;
-  u.onstart=onLineStart;
-  u.onboundary=e=>{if(e.name==='word')amp=.55+Math.random()*.45};
-  u.onend=nextLine;
-  u.onerror=e=>{if(e.error==='not-allowed')blocked();else if(e.error!=='interrupted'&&e.error!=='canceled')finish('Voice playback failed in this browser.')};
-  synth.speak(u);
+  audio=new Audio(FILES[idx]);audio.preload='auto';audio.playbackRate=SPEED;audio.preservesPitch=true;
+  if(!an)hookAnalyser(audio);
+  audio.onplaying=onLineStart;
+  audio.onended=()=>{idx++;next()};
+  audio.onerror=()=>{ // file missing or unreadable: stay silent and say so (no robot voice)
+    console.warn('Pip narration file could not be loaded:',FILES[idx],audio.error&&audio.error.code);
+    finish('Pip’s voice file could not be loaded.')};
+  audio.play().catch(e=>{if(e&&e.name==='NotAllowedError')blocked();else console.warn('Pip narration failed:',e)});
 }
 function start(auto){
-  lastStart=Date.now();pickVoice();if(synth)synth.cancel();if(audio)audio.pause();
+  lastStart=Date.now();if(audio)audio.pause();
   idx=0;active=true;started=false;
   if(ac&&ac.state==='suspended')ac.resume();
   if(auto)watch=setTimeout(()=>{if(!started)blocked()},2500);   // browser silently refused autoplay
   setTimeout(next,80);
 }
-function stop(){active=false;if(synth)synth.cancel();finish('')}
+function stop(){active=false;finish('')}
 // browsers block sound until the visitor interacts, so if autoplay is refused, start on the first tap, click or key press
 function blocked(){
-  if(synth)synth.cancel();finish('Tap anywhere to hear Pip.');
+  finish('Tap anywhere to hear Pip.');
   const evs=['pointerup','click','keydown','touchend'];
   const go=e=>{evs.forEach(n=>removeEventListener(n,go));cap.classList.remove('on');if(!active&&!(vid&&!vid.paused))start(false)};
   evs.forEach(n=>addEventListener(n,go,{passive:true}));
 }
-if(synth)synth.addEventListener&&synth.addEventListener('voiceschanged',pickVoice);
 // clicking the orb stops the voice, or plays it again
 orbBox.style.cursor='pointer';orbBox.title='Click to stop or replay';
 orbBox.addEventListener('click',()=>{if(Date.now()-lastStart<700)return;active?stop():start(false)});
-addEventListener('pagehide',()=>{if(synth)synth.cancel();if(audio)audio.pause()});
+addEventListener('pagehide',()=>{if(audio)audio.pause()});
 // the demo video and Pip's voice never talk at the same time
 if(vid)vid.addEventListener('play',()=>{if(active)stop();else cap.classList.remove('on')});
 // play the tour automatically when the page opens
