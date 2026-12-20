@@ -19,6 +19,8 @@ export const ACTIONS = [
   "safety_scan",     // scam / phishing check
   "remember",        // save a rule to memory ("don't show me promotion mails")
   "forget_memory",   // remove a saved rule ("show promotions again")
+  "recruiter_triage", // one pass over recruiter mail: find urgent, read, draft replies, set reminders
+  "multi_task",      // several different requests in one sentence: run them one after another
   "other",
 ];
 
@@ -37,8 +39,9 @@ const SCHEMA = {
     replyFound: { type: "string", description: "Short spoken reply with {count}" },
     replyNone: { type: "string" },
     say: { type: "string", description: "Short spoken reply for other/cancel actions" },
+    tasks: { type: "array", items: { type: "string" }, description: "For multi_task only: each request as its own short standalone English command, in order (max 5). Otherwise []." },
   },
-  required: ["action", "lang", "gmailQuery", "category", "max", "emailNumber", "wholeThread", "emailTo", "instruction", "replyFound", "replyNone", "say"],
+  required: ["action", "lang", "gmailQuery", "category", "max", "emailNumber", "wholeThread", "emailTo", "instruction", "replyFound", "replyNone", "say", "tasks"],
 };
 
 // Understand a spoken command using the conversation so far
@@ -80,9 +83,17 @@ Actions:
 - safety_scan: scam / phishing / suspicious emails.
 - remember: the user wants Pip to REMEMBER a lasting preference or rule, not a dated reminder: "don't show me promotional mails", "hide emails from swiggy", "never show newsletters", "remember I prefer short replies". instruction = the whole rule in clear English (fix misheard words, e.g. "proportional" -> "promotional").
 - forget_memory: undo a saved rule: "show promotion mails again", "forget the swiggy rule". instruction = what to forget.
+- recruiter_triage: the user wants ONE end-to-end pass over recruiter / job emails: find the urgent ones, understand the conversations, draft replies and/or remind them.
+  Use it whenever recruiters, job offers, interviews or applications are mentioned together with urgent / understand / draft / reply / remind
+  ("check my inbox, find urgent recruiter emails, draft replies and remind me"). gmailQuery: ONLY extra Gmail filters if the user narrowed it ("is:unread", "newer_than:7d"), else "".
+  instruction: any preference for the replies ("say I'm interested"), else "".
+- multi_task: the user asks for 2 or more DIFFERENT things in one sentence that no single action above covers
+  ("summarize my unread mails, remind me to call Rahul tomorrow and find the invoice PDF").
+  tasks = each request as its own short standalone English command, in order, at most 5. Use "the first one" / "it" only when it means a result of the task before it.
+  Never put sending an email in tasks. Do NOT use multi_task for a recruiter request that recruiter_triage already covers.
 - other: anything else; put a short friendly answer in "say" and mention what you can do.
 Keep every spoken reply (replyFound, replyNone, say) short: one sentence, under 20 words.
-Fill unused fields with "" / 0 / false / 20.
+Fill unused fields with "" / 0 / false / 20, and tasks with [] unless the action is multi_task.
 
 User: """${text}"""`,
     SCHEMA
