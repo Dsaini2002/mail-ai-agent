@@ -5,6 +5,7 @@ import VoiceOrb from "../voice-orb/VoiceOrb.jsx";
 import MailDeck from "../mail-deck/MailDeck.jsx";
 import EmailReader from "../email-reader/EmailReader.jsx";
 import SummaryCard from "../summaries/SummaryCard.jsx";
+import TaskCards from "../triage/TaskCards.jsx";
 import SignInPrompt from "../../components/SignInPrompt.jsx";
 import { senderName, shortDate } from "../../components/useRecentEmails.js";
 import { downloadUrl } from "../attachments/api.js";
@@ -49,6 +50,9 @@ export default function VoiceAssistantPage({ user }) {
   const [summary, setSummary] = useState(null);
   const [files, setFiles] = useState(null);
   const [reminder, setReminder] = useState(null);
+  const [cards, setCards] = useState(null);             // one card per conversation (recruiter triage, several drafts)
+  const [steps, setSteps] = useState(null);             // what Pip did, for a multi-task command
+  const [newReminders, setNewReminders] = useState(null); // reminders set by a multi-task command
   const [sendState, setSendState] = useState("");
   const [confirmSend, setConfirmSend] = useState(false); // Pip asked "send it?" and is waiting for a clear yes
   const [voiceError, setVoiceError] = useState("");
@@ -304,6 +308,9 @@ export default function VoiceAssistantPage({ user }) {
         setSummary(res.summary || null);
         setFiles(res.files || null);
         setReminder(res.reminder || null);
+        setCards(res.cards?.length ? res.cards : null);
+        setSteps(res.steps?.length ? res.steps : null);
+        setNewReminders(res.newReminders?.length ? res.newReminders : null);
         if (res.draft) { setDraft(res.draft); setSendState(""); }
         if (res.clearDraft) setDraft(null);
         setConfirmSend(Boolean(res.confirmSend && (res.draft || draft)));
@@ -536,6 +543,32 @@ export default function VoiceAssistantPage({ user }) {
             <b>{reminder.title}</b>
             <div className="va-hint">{new Date(reminder.dueAt).toLocaleString([], { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })}{reminder.email ? " · ✉️ email ready to send" : ""}</div>
           </div>
+        )}
+
+        {newReminders && newReminders.map((r) => (
+          <div className="va-card" key={r.id}>
+            <div className="va-card-head">⏰ Reminder saved</div>
+            <b>{r.title}</b>
+            <div className="va-hint">{new Date(r.dueAt).toLocaleString([], { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })}{r.email ? " · ✉️ email ready to send" : ""}</div>
+          </div>
+        ))}
+
+        {steps && (
+          <div className="va-card">
+            <div className="va-card-head">🧩 What I did</div>
+            <ol className="tc-steps">
+              {steps.map((s, i) => <li key={i} className={s.failed || s.skipped ? "failed" : ""}><b>{s.task}</b>{s.reply ? ` — ${s.reply}` : ""}</li>)}
+            </ol>
+          </div>
+        )}
+
+        {cards && !openId && (
+          <TaskCards
+            cards={cards}
+            title={cards.some((c) => c.urgency) ? "Recruiter emails that need you" : "Drafts ready to review"}
+            onError={setError}
+            onOpen={(c) => { setOpenId(c.id); ctxRef.current.openEmail = ctxRef.current.lastEmails.find((x) => x.id === c.id) || { id: c.id }; }}
+          />
         )}
 
         {files && (

@@ -1,0 +1,33 @@
+/* Cards for multi-task results: recruiter triage and several drafts at once */
+.tc { display: grid; gap: 12px; }
+.tc-card {
+  display: grid; gap: 10px; padding: 16px; border-radius: 16px;
+  background: var(--panel, #141416); border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+}
+.tc-card.urgent { border-color: rgba(248, 113, 113, 0.45); }
+.tc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.tc-head b { display: block; font-size: 15px; color: var(--text, #f2f2f3); }
+.tc-sub { display: block; font-size: 13px; color: var(--muted, #8f8f98); margin-top: 2px; }
+.tc-badge {
+  flex: none; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.04em; border: 1px solid var(--line, rgba(255, 255, 255, 0.15)); color: var(--accent-soft, #d6b0ff);
+}
+.tc-badge.urgent { color: var(--danger, #f87171); border-color: rgba(248, 113, 113, 0.5); }
+.tc-summary { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text, #f2f2f3); }
+.tc-why { margin: 0; font-size: 13px; color: var(--muted, #8f8f98); }
+.tc-note { margin: 0; font-size: 13px; color: var(--muted, #8f8f98); }
+.tc-note.warn { color: #fbbf24; }
+.tc-note.ok { color: var(--ok, #4ade80); }
+.tc-draft { display: grid; gap: 8px; }
+.tc-field { position: relative; display: block; }
+.tc-field > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--muted, #8f8f98); pointer-events: none; }
+.tc-field .va-input { padding-left: 76px; }
+.tc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tc-chip { padding: 4px 10px; border-radius: 999px; font-size: 12px; background: rgba(179, 107, 255, 0.12); color: var(--accent-soft, #d6b0ff); }
+.tc-chip.warn { background: rgba(251, 191, 36, 0.12); color: #fbbf24; }
+.tc-link { margin-left: auto; background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 13px; color: var(--accent-soft, #d6b0ff); cursor: pointer; text-decoration: underline; }
+
+/* "What I did" list for multi-task commands */
+.tc-steps { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: var(--muted, #8f8f98); }
+.tc-steps b { color: var(--text, #f2f2f3); font-weight: 600; }
+.tc-steps .failed { color: #fbbf24; }
